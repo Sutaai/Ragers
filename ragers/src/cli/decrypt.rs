@@ -20,11 +20,11 @@ pub fn decrypt(
     no_delete: &NoDeleteArg,
 ) -> Result<(), CmdError> {
     let processable_files: Vec<_> = match files_to_decrypt {
-        None => get_processable_files(ctx.config, &ctx.recipients_factory)?
+        None => get_processable_files(ctx.config)?
             .into_iter()
             .filter(|file| file.out.exists())
             .collect(),
-        Some(selected_files) => get_processable_files(ctx.config, &ctx.recipients_factory)?
+        Some(selected_files) => get_processable_files(ctx.config)?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {

@@ -23,7 +23,7 @@ pub fn edit(
         return Ok(());
     }
 
-    let all_processable_files = get_processable_files(ctx.config, &ctx.recipients_factory)?;
+    let all_processable_files = get_processable_files(ctx.config)?;
     let matching_file = all_processable_files
         .iter()
         .find(|file| {
@@ -95,11 +95,10 @@ pub fn edit(
         false => fs::write(file_path, new_content.as_bytes()).result_with_path(Some(file_path))?,
         true => {
             let encrypted_content = {
-                let recipients = matching_file
-                    .recipients
-                    .iter()
-                    .map(|r| r.as_ref())
-                    .collect_vec();
+                let dyn_recipients = ctx
+                    .recipients_factory
+                    .obtain_for_file(matching_file, &mut ctx.stdin_guard.borrow_mut())?;
+                let recipients = dyn_recipients.iter().map(|r| r.as_ref()).collect_vec();
 
                 get_encrypted_content(
                     &new_content.into_bytes(),

@@ -5,11 +5,21 @@ use thiserror::Error;
 
 #[derive(Error, Debug)]
 pub enum RecipientsFactoryError {
-    #[error(transparent)]
-    RecipientParseError(#[from] age::cli_common::ReadError),
+    /// [`ConfigError::FactoryError`] is an error possibly raised by [`RecipientsFactory`] whenever
+    /// the factory cannot fetch a recipient from the config file.
+    #[error("could not obtain recipient: {0}")]
+    RecipientError(String),
 
-    #[error("IO error: {0}")]
-    Io(#[from] std::io::Error),
+    /// This error is used by [`RecipientsFactory`] whenever it attempts to parse an age recipient.
+    /// If age is unable to convert that recipient into a Rust struct,
+    /// [`age::cli_common::ReadError`] could be raised and is caught by this error.
+    #[error("while obtaining recipient, could not read information: {0}")]
+    ReadError(#[from] age::cli_common::ReadError),
+
+    /// Similar to [`ConfigError::FactoryReadError`], this error is specific to Io errors and it is
+    /// impossible to obtain the recipient(s) string to parse.
+    #[error("while obtaining recipient, io error: {0}")]
+    IoError(#[from] std::io::Error),
 }
 
 #[derive(Debug, Error)]

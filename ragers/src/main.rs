@@ -12,6 +12,7 @@ use ragers_core::config::{ConfigContent, ConfigFile, get_closest_config_path};
 mod cli;
 mod context;
 mod error;
+mod recipients_factory;
 
 fn main() {
     let cli = Cli::parse();

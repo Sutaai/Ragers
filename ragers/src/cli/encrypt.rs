@@ -16,11 +16,11 @@ pub fn encrypt(
     no_delete: &NoDeleteArg,
 ) -> Result<(), CmdError> {
     let processable_files: Vec<_> = match files_to_encrypt {
-        None => get_processable_files(ctx.config, &ctx.recipients_factory)?
+        None => get_processable_files(ctx.config)?
             .into_iter()
             .filter(|file| file.src.exists())
             .collect(),
-        Some(selected_files) => get_processable_files(ctx.config, &ctx.recipients_factory)?
+        Some(selected_files) => get_processable_files(ctx.config)?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {
@@ -44,7 +44,7 @@ pub fn encrypt(
     let mut files_to_delete: Vec<PathBuf> = Vec::new();
 
     for file in processable_files {
-        match process_file(&file) {
+        match process_file(ctx, &file) {
             Ok(_) => {
                 println!("encrypted: {}", file.out.display());
                 files_to_delete.push(file.src);
@@ -70,11 +70,15 @@ pub fn encrypt(
     Ok(())
 }
 
-fn process_file(file: &ProcessableFile) -> Result<(), CmdError> {
-    let recipients_refs = file.recipients.iter().map(|i| i.as_ref()).collect_vec();
+fn process_file(ctx: &Context, file: &ProcessableFile) -> Result<(), CmdError> {
+    let dyn_recipients = ctx
+        .recipients_factory
+        .obtain_for_file(file, &mut ctx.stdin_guard.borrow_mut())?;
+    let recipients = dyn_recipients.iter().map(|i| i.as_ref()).collect_vec();
+
     let encrypted_content = {
         let encrypted_content = std::fs::read(&file.src).result_with_path(Some(&file.src))?;
-        get_encrypted_content(&encrypted_content, &recipients_refs, file.use_armor_format)?
+        get_encrypted_content(&encrypted_content, &recipients, file.use_armor_format)?
     };
 
     std::fs::write(&file.out, &encrypted_content).result_with_path(Some(&file.out))?;

@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 
-use crate::cli::Cli;
 use crate::error::CmdError;
-use ragers_core::config::{ConfigFile, RecipientsFactory};
+use crate::{cli::Cli, recipients_factory::RecipientsFactory};
+use ragers_core::config::ConfigFile;
 
 pub struct Context<'config> {
     pub cli: Cli,

@@ -1,6 +1,6 @@
 use lexopt::{Arg::Value, ValueExt};
 use ragers_core::config::{
-    self, ConfigContent, ConfigFile, ProcessableFile, RecipientsFactory, get_closest_config_path,
+    self, ConfigContent, ConfigFile, ProcessableFile, get_closest_config_path,
     get_processable_files,
 };
 use same_file::is_same_file;
@@ -115,9 +115,8 @@ fn wrap_execution() -> Result<(), ExecError> {
     let config_content = String::from_utf8(std::fs::read(&config_path)?)?;
 
     let config = ConfigFile::new(&config_path, ConfigContent::from_str(&config_content)?);
-    let recipients_factory = RecipientsFactory::new(&config);
 
-    let processable_files = get_processable_files(&config, &recipients_factory)?;
+    let processable_files = get_processable_files(&config)?;
 
     let mut detected_files: Vec<PathBuf> = Vec::new();
 

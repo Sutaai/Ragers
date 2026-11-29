@@ -1552,6 +1552,7 @@ dependencies = [
  "ragers-core",
  "same-file",
  "serde",
+ "tempfile",
  "thiserror 2.0.21",
  "which",
 ]
@@ -1560,12 +1561,9 @@ dependencies = [
 name = "ragers-core"
 version = "0.3.0-dev3"
 dependencies = [
- "age",
  "glob",
- "same-file",
  "serde",
  "serde-saphyr",
- "tempfile",
  "thiserror 2.0.21",
 ]
 
