@@ -15,13 +15,16 @@ pub fn encrypt(
     files_to_encrypt: &Option<Vec<PathBuf>>,
     no_delete: &NoDeleteArg,
 ) -> Result<(), CmdError> {
-    let processable_files = match files_to_encrypt {
-        None => get_processable_files(ctx.config, &ctx.recipients_factory)?,
+    let processable_files: Vec<_> = match files_to_encrypt {
+        None => get_processable_files(ctx.config, &ctx.recipients_factory)?
+            .into_iter()
+            .filter(|file| file.src.exists())
+            .collect(),
         Some(selected_files) => get_processable_files(ctx.config, &ctx.recipients_factory)?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {
-                    if is_same_file(&file.src, select_file).unwrap_or(false) {
+                    if is_same_file(&file.src, select_file).unwrap_or(false) && file.src.exists() {
                         return true;
                     };
                 }

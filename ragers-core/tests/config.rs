@@ -3,8 +3,7 @@ mod common;
 use std::{collections::HashMap, path::PathBuf, str::FromStr};
 
 use ragers_core::config::{
-    AliasKind, ConfigContent, ConfigContentFile, ConfigContentRecipients, get_alias_kind,
-    get_closest_config_path,
+    ConfigContent, ConfigContentFile, ConfigContentRecipients, get_closest_config_path,
 };
 use same_file::is_same_file;
 use tempfile::TempDir;

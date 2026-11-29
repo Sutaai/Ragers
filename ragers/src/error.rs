@@ -33,7 +33,7 @@ pub enum EncryptionError {
 #[derive(Error, Debug)]
 pub enum CmdError {
     /// Returned when there are no files to process found in the config file
-    #[error("no files to process, is it defined in your config file?")]
+    #[error("no files to process, is it defined in your config file or already processed?")]
     NoFilesToProcess,
 
     /// Returned when there is an underlying issue with the config file

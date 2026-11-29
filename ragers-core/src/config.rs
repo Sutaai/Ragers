@@ -215,6 +215,10 @@ pub fn get_alias_kind(alias: &str) -> AliasKind {
 }
 
 /// Attempt to check if a given string `source` can and should be interpreted as a glob pattern.
+///
+/// The reason this function exists is that a literal path can be interpreted as a glob, thus
+/// resulting in always checking a path as a glob pattern in [`get_processable_files`]. This isn't
+/// a desired outcome, as there's special logic for singular paths.
 fn attempt_convert_into_glob(source: &str) -> Result<Option<glob::Paths>, glob::PatternError> {
     if source.contains(GLOB_META_CHARS) {
         glob::glob(source).map(Some)
@@ -234,41 +238,103 @@ pub fn get_processable_files(
     for file in &config.content.files {
         let recipients = recipients_factory.obtain_for_file(file, stdin_guard)?;
 
-        if let Some(glob_pattern) = attempt_convert_into_glob(&file.src)
+        let full_src_str = config
+            .base_path
+            .join(&file.src)
+            .to_str()
+            .expect("unable to convert full source path into string")
+            .to_owned();
+
+        if let Some(glob_pattern) = attempt_convert_into_glob(&full_src_str)
             .map_err(|_| ConfigError::InvalidSrc(file.src.clone()))?
         {
-            // This is a glob: special logic!
-            let out_extension = file.out.clone().unwrap_or("age".to_string());
-
-            for entry in glob_pattern {
-                let path = entry?;
-
-                let processable_file = ProcessableFile::new(
-                    &path,
-                    &path.with_added_extension(&out_extension),
-                    &recipients,
-                    &file.armor,
-                );
-                processable_files.push(processable_file);
-            }
+            processable_files.extend(process_glob_path(
+                file,
+                &full_src_str,
+                glob_pattern,
+                &recipients,
+            )?);
         } else {
-            // This is path: nothing crazy...
-            let src_path = PathBuf::from_str(&file.src)
-                .map_err(|_| ConfigError::InvalidOut(file.src.clone()))?;
-
-            let out_path = match &file.out {
-                Some(path_str) => PathBuf::from_str(path_str)
-                    .map_err(|_| ConfigError::InvalidOut(path_str.clone()))?,
-                None => src_path.with_added_extension("age"),
-            };
-
-            let processable_file =
-                ProcessableFile::new(&src_path, &out_path, &recipients, &file.armor);
-            processable_files.push(processable_file);
+            processable_files.push(process_direct_path(config, file, recipients)?);
         }
     }
 
     Ok(processable_files)
+}
+
+fn process_glob_path(
+    defined_file: &ConfigContentFile,
+    full_src_str: &str,
+    initial_glob_pattern: glob::Paths,
+    recipients: &Vec<Rc<dyn age::Recipient>>,
+) -> Result<Vec<ProcessableFile>, ConfigError> {
+    let mut processable_files = Vec::new();
+
+    let extension = defined_file.out.clone().unwrap_or("age".to_string());
+
+    // Look for src entries first
+    for entry in initial_glob_pattern {
+        let path = entry?;
+
+        let processable_file = ProcessableFile::new(
+            &path,
+            &path.with_added_extension(&extension),
+            recipients,
+            &defined_file.armor,
+        );
+        processable_files.push(processable_file);
+    }
+
+    // Then for out entries
+    let full_out_str = format!("{full_src_str}.{extension}");
+
+    for entry in glob::glob(&full_out_str).map_err(|_| {
+        ConfigError::InvalidOut(format!("while checking for output entries: {full_out_str}"))
+    })? {
+        let path = entry?;
+
+        // For source file, remove the extension from the filename
+        let out_complete_extension = path
+            .extension()
+            .expect("path should have an extension as per ragers logic")
+            .to_string_lossy();
+        let str_complete_extension = out_complete_extension
+            .strip_suffix(&extension)
+            .unwrap_or_else(|| panic!("path should end with {extension}"));
+
+        let processable_file = ProcessableFile::new(
+            &path.with_extension(str_complete_extension),
+            &path,
+            recipients,
+            &defined_file.armor,
+        );
+
+        processable_files.push(processable_file);
+    }
+
+    Ok(processable_files)
+}
+
+fn process_direct_path(
+    config: &ConfigFile,
+    defined_file: &ConfigContentFile,
+    recipients: Vec<Rc<dyn age::Recipient>>,
+) -> Result<ProcessableFile, ConfigError> {
+    let src_path = &config.base_path.join(&defined_file.src);
+
+    let out_path = match &defined_file.out {
+        Some(path_str) => {
+            PathBuf::from_str(path_str).map_err(|_| ConfigError::InvalidOut(path_str.clone()))?
+        }
+        None => src_path.with_added_extension("age"),
+    };
+
+    Ok(ProcessableFile::new(
+        src_path,
+        &out_path,
+        &recipients,
+        &defined_file.armor,
+    ))
 }
 
 /// Convert a recipients file to a list of recipients.
