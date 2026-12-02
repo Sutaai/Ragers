@@ -79,10 +79,6 @@ checksum = "sha256:6e52e1723b1b753b977be632a150d5516862471b29c14ad8e7d71685f0776
 url = "https://github.com/j178/prek/releases/download/v0.5.5/prek-x86_64-pc-windows-msvc.zip"
 provenance = "github-attestations"
 
-[[tools."pypi:zensical"]]
-version = "0.1.0"
-backend = "pypi:zensical"
-
 [[tools.rust]]
 version = "1.97.1"
 backend = "core:rust"

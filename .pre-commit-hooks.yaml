@@ -1,4 +1,4 @@
-- id: check-decrypted-files-ragers
+- id: ragers-check-decrypted-files
   name: check for decrypted files with ragers
   entry: ragers-hook-check-decrypted
   language: rust

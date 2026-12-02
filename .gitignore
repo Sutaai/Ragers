@@ -29,5 +29,8 @@ lcov.info
 # Zensical
 site/
 
+# Mise
+.miserc.local.toml
+
 # Project specific
 .identity

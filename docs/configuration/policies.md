@@ -5,16 +5,16 @@ icon: lucide/scroll-text
 
 --8<-- "draft-feature.md"
 
-Policies defines the default behavior to use when encrypting a file. Currently, only `armor` is supported.
+Policies defines the default behavior to use when working on a file.
 
 Policies are defined at the top-level of your config file:
 
 ```yaml
 policies:
-    # Policies...
+  # Policies...
 ```
 
-## Available policies - reference
+## Reference
 
 ### `armor`
 

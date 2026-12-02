@@ -1,15 +1,17 @@
 # Ragers
 
-Ragers is a CLI tool used for managing files in a repository who are meant to be encrypted when shared.
+**Encrypt files in your repository and share them with the right people.** Ragers is a command-line tool for managing age-encrypted files: configure their source and their recipients once, and easily decrypt/encrypt them in your working directory.
 
-It is aimed for individual and teams who wish to collaborate in zero-trust environments.
+[Build from source](/installation){ .md-button .md-button--primary }
+[Configure Ragers](/configuration){ .md-button }
 
-**Ragers is open-source software**. Licensed under the GPLv3. Sponsoring is appreciated.
+Ragers is free open-source software, licensed under the [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html).
 
-[Installation guide](/installation){ .md-button .md-button--primary }
-[Configure](/configuration){ .md-button }
+!!! warning
 
----
+    Ragers is currently a pre-1.0 software. Expect breaking changes before a stable release.
+
+![A GIF representing how Ragers work.](<./assets/demo.gif>)
 
 # Features
 
@@ -25,13 +27,13 @@ It is aimed for individual and teams who wish to collaborate in zero-trust envir
 
     ---
 
-    Using `age` for encrypting your files, you are using the latest cryptographics solutions currently used. (WIP: support for post-quantum key will be supported whenever possible)
+    Using `age` for encrypting your files, you are using the latest cryptographics solutions currently used.
 
 - :lucide-git-graph: __Git-friendly__
 
     ---
 
-    Ragers come with a [git hook](/git-hook) to ensure you won't commit your files unencrypted.
+    An optional [git hook](/git-hook) can be installed on your clone to prevent you from ever committing unencrypted files.
 
 - :lucide-zap: __Made with Rust, baby!__
 
