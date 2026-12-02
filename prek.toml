@@ -21,10 +21,16 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/compilerla/conventional-pre-commit"
-rev = "91ab4bf57e58b32adf1a122681f6ebe164d081c8"  #v4.4.0
-
+rev = "91ab4bf57e58b32adf1a122681f6ebe164d081c8"  # v4.4.0
 hooks = [
     { id = "conventional-pre-commit", stages = ["commit-msg"] }
+]
+
+[[repos]]
+repo = "https://code.forgejo.org/forgejo/runner"
+rev = "c4a92ffa5e3a400ae7e9c40a2914e649eb338ad7"  # v13.2.1 - current version of Codeberg runners
+hooks = [
+    { id = "forgejo-runner-validate" }
 ]
 
 [[repos]]
