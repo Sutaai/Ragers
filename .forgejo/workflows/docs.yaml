@@ -12,12 +12,15 @@ on:
 
 jobs:
   deploy:
-    runs-on: codeberg-small-lazy
+    runs-on: codeberg-tiny-lazy
     steps:
       - uses: actions/checkout@v7
 
       - name: Install mise and tools
         uses: https://github.com/jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+        with:
+          install_args: "pypi:zensical"
+          mise_env: docs
         timeout-minutes: 5
 
       - name: Build documentation
