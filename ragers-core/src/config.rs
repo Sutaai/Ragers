@@ -64,6 +64,8 @@ pub fn get_closest_config_path(working_dir: &Path) -> Result<Option<PathBuf>, st
 pub struct ConfigContent {
     /// A list of pre-defined recipients
     pub recipients: ConfigContentRecipients,
+    #[serde(default)]
+    pub policies: ConfigPolicies,
     /// A list of files to encrypt
     #[serde(default)]
     pub files: Vec<ConfigContentFile>,
@@ -76,6 +78,15 @@ impl FromStr for ConfigContent {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         serde_saphyr::from_str(s).map_err(ConfigError::from)
     }
+}
+
+/// Struct representation of definable policies
+#[derive(Default, Serialize, Deserialize)]
+pub struct ConfigPolicies {
+    /// Define how files should be formatted by default. If not set, default to files.[].armor's
+    /// default. If set, takes priority if files.[].armor is not set.
+    #[serde(default)]
+    pub armor: Option<bool>,
 }
 
 /// Struct representation of recipients definition in the config file. Part of [`ConfigContent`].
@@ -104,7 +115,7 @@ pub struct ConfigContentFile {
     pub recipients: Vec<String>,
     /// Should this file be armored?
     #[serde(default)]
-    pub armor: bool,
+    pub armor: Option<bool>,
 }
 
 pub struct ConfigFile {
@@ -173,10 +184,14 @@ impl ProcessableFile {
         defined_file: &ConfigContentFile,
         full_src_str: &str,
         initial_glob_pattern: glob::Paths,
+        default_armor_policy: &Option<bool>,
     ) -> Result<Vec<ProcessableFile>, ConfigError> {
         let mut processable_files = Vec::new();
 
         let extension = defined_file.out.clone().unwrap_or("age".to_string());
+        let armor = defined_file
+            .armor
+            .unwrap_or(default_armor_policy.unwrap_or(false));
 
         // Look for src entries first
         for entry in initial_glob_pattern {
@@ -186,7 +201,7 @@ impl ProcessableFile {
                 &path,
                 &path.with_added_extension(&extension),
                 &defined_file.recipients,
-                &defined_file.armor,
+                &armor,
             );
             processable_files.push(processable_file);
         }
@@ -212,7 +227,7 @@ impl ProcessableFile {
                 &path.with_extension(str_complete_extension),
                 &path,
                 &defined_file.recipients,
-                &defined_file.armor,
+                &armor,
             );
 
             processable_files.push(processable_file);
@@ -234,11 +249,15 @@ impl ProcessableFile {
             None => src_path.with_added_extension("age"),
         };
 
+        let armor = defined_file
+            .armor
+            .unwrap_or(config.content.policies.armor.unwrap_or(false));
+
         Ok(ProcessableFile::new(
             src_path,
             &out_path,
             &defined_file.recipients,
-            &defined_file.armor,
+            &armor,
         ))
     }
 }
@@ -299,6 +318,7 @@ pub fn get_processable_files(config: &ConfigFile) -> Result<Vec<ProcessableFile>
                 file,
                 &full_src_str,
                 glob_pattern,
+                &config.content.policies.armor,
             )?);
         } else {
             processable_files.push(ProcessableFile::new_with_direct_path(config, file)?);

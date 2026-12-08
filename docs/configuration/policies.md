@@ -3,9 +3,7 @@ description: Policies defines default behaviors of Ragers during encryption/decr
 icon: lucide/scroll-text
 ---
 
---8<-- "draft-feature.md"
-
-Policies defines the default behavior to use when working on a file.
+Policies defines the default behavior to use when working on a file. They are optional, as Ragers already provides default for their values.
 
 Policies are defined at the top-level of your config file:
 
@@ -18,10 +16,16 @@ policies:
 
 ### `armor`
 
-Define if files shall be encrypted using the an armored-file format, or be encrypted in binary format.
-Setting this policy to `true` will make all files be encrypted in armor format.
+Define if files shall be encrypted by default using an armored-file format, or be encrypted in binary format.
+Setting this policy to `true` will make all files be encrypted in armored format.
 
-Default: `false`
+```yaml
+# Type: boolean
+# Default: not set (Would default to "false" bsaed if file has armor defind)
+
+policies:
+  armor: true
+```
 
 !!! info
 
