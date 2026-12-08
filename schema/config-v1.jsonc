@@ -17,21 +17,21 @@
       "items": {
         "$ref": "#/$defs/File"
       }
+    },
+    "policy": {
+      "type": "object",
+      "title": "Policy definition",
+      "description": "Policies define the (default) behaviors to use while using Rager",
+      "properties": {
+        "armor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Defines if files should use the armor format by default. By default, `false`.",
+          "title": "Armored format policy"
+        }
+      },
+      "additionalProperties": false
     }
-    // "policy": {
-    //   "type": "object",
-    //   "title": "Policy definition",
-    //   "description": "Policies define the (default) behaviors to use while using Rager",
-    //   "properties": {
-    //     "armor": {
-    //       "type": "boolean",
-    //       "default": false,
-    //       "description": "Defines if files should use the armor format by default. By default, `false`.",
-    //       "title": "Armored format policy"
-    //     }
-    //   },
-    //   "additionalProperties": false
-    // }
   },
   "required": [
     "recipients"
