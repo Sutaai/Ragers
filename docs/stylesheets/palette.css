@@ -2,3 +2,7 @@
     --md-default-bg-color: oklch(0.954 0.0192 88.13);
     --md-code-bg-color: oklch(0.94 0.035 88.13);
 }
+
+[data-md-color-scheme="slate"] {
+    --md-default-bg-color: oklch(0.16, 0.02, 157.48);
+}
