@@ -4,5 +4,5 @@
 }
 
 [data-md-color-scheme="slate"] {
-    --md-default-bg-color: oklch(0.16, 0.02, 157.48);
+    --md-default-bg-color: oklch(0.16 0.02 157.48);
 }
