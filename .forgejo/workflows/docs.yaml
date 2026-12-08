@@ -12,7 +12,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: codeberg-tiny-lazy
+    runs-on: codeberg-tiny
     steps:
       - uses: actions/checkout@v7
 
