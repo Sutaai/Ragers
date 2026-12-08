@@ -59,6 +59,12 @@ A list of file mappings.
 
 The unencrypted source path, or a glob pattern that selects multiple source paths. Relative source paths are resolved from the configuration file's directory.
 
+```yaml
+files:
+  - src: my/file.txt
+    ...
+```
+
 ### `files[].out` ~*Optional*~
 
 Indicate the output path or extension to use when encrypting a file. The behavior of this key differs depending of the type of path you've defined in `src`:
@@ -68,13 +74,55 @@ Indicate the output path or extension to use when encrypting a file. The behavio
 - If a glob is defined in `src`, `out` becomes an extension that is appended to the file name. Do not include the leading dot.
     - If omitted, defaults to `age`.
 
+#### Literal
+
+```yaml
+# Type: path
+# Default: same path as defined in `src`, with ".age" appended
+
+files:
+  - src: my/file.txt
+    out: encrypted/file.txt.age
+    ...
+
+    # The decrypted content is read at "my/file.txt", and its encrypted output will be at "encrypted/file.txt.age".
+```
+
+#### Glob
+
+```yaml
+# Type: str
+# Default: age
+
+files:
+  - src: my/**/file.txt
+    out: age
+    ...
+
+    # Any filename "file.txt" in subdirectories of folder "my/" will be encrypted.
+    # They will be encrypted in the same directory they are located, with the ".age" extension appended at their end to signify they're encrypted.
+```
+
+
 ### `files[].recipients` ~*Required*~
 
 A list of recipient aliases allowed to decrypt the file. Aliases can refer to direct recipients, recipient files (`file:alias`), or groups (`group:alias`). See [Recipients](recipients.md).
 
+```yml
+# Type: array of str
+
+recipients:
+  sutaai: age1dpt3kcal95wr3xyc6rx6s389s4d2xl62qnf3zmuk3ucv0gd0kvtszyldla
+
+files:
+  - src: my/file.txt
+    recipients:
+      - sutaai
+```
+
 ### `files[].armor` ~*Optional*~
 
-Whether to write encrypted output in the armored text format.
+Whether to write encrypted output in the armored format.
 
 Default: `false` (binary output).
 
@@ -82,6 +130,5 @@ Default: `false` (binary output).
 files:
   - src: secrets/token.txt
     armor: true
-    recipients:
-      - team
+    ...
 ```
