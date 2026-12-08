@@ -16,6 +16,9 @@ target
 # rustc will dump stack traces when hitting an internal compiler error to PWD
 rustc-ice-*.txt
 
+# LLVM coverage output. Reusable files that contains the results of a test run.
+lcov.info
+
 # RustRover
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
@@ -26,5 +29,9 @@ rustc-ice-*.txt
 # Zensical
 site/
 
+# Mise
+.miserc.local.toml
+
 # Project specific
 .identity
+!vhs/.identity  # Just this once

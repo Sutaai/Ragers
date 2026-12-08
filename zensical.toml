@@ -16,6 +16,10 @@ nav = [
     { "Get Started" = "index.md" },
     { "Install Ragers" = "installation.md" },
 
+    { "Guides" = [
+        { "Git Hook" = "guides/git-hook.md" }
+    ] },
+
     { "Configuration" = [
         { "Introduction" = "configuration/index.md" },
         { "Policies" = "configuration/policies.md" },
@@ -24,7 +28,7 @@ nav = [
     ]}
 ]
 
-# extra_css = ["stylesheets/extra.css"]
+extra_css = ["stylesheets/palette.css"]
 # extra_javascript = ["javascripts/extra.js"]
 
 [project.theme]
@@ -78,12 +82,16 @@ toggle.name = "Switch to light mode"
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "amber"
+accent = "orange"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "light green"
+accent = "lime"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 

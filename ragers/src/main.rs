@@ -1,15 +1,18 @@
+use std::{fs::read_to_string, str::FromStr};
+
 use clap::{CommandFactory, Parser};
 
 use crate::{
     cli::{Cli, cmd},
-    config::RawConfig,
     error::{CmdError, WithPath},
 };
 
+use ragers_core::config::{ConfigContent, ConfigFile, get_closest_config_path};
+
 mod cli;
-mod config;
 mod context;
 mod error;
+mod recipients_factory;
 
 fn main() {
     let cli = Cli::parse();
@@ -25,38 +28,39 @@ fn main() {
 }
 
 fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
-    match &cli.command {
-        None => {
-            Cli::command().print_help().unwrap();
-            return Ok(());
-        }
-        _ => {}
+    if cli.command.is_none() {
+        Cli::command().print_help().unwrap();
+        return Ok(());
     }
 
     let config_path = {
         if let Some(custom_config_path) = &cli.config_path {
             custom_config_path.clone()
         } else {
-            let working_dir = std::env::current_dir().result_with_path(None)?;
-            let yaml_ver = working_dir.join(".ragers.yaml");
-            let yml_ver = working_dir.join(".ragers.yml");
-            if std::fs::exists(&yaml_ver).result_with_path(Some(&yaml_ver))? {
-                yaml_ver
-            } else if std::fs::exists(&yml_ver).result_with_path(Some(&yml_ver))? {
-                yml_ver
-            } else {
-                return Err(CmdError::Io {
-                    source: std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "no config file found",
-                    ),
-                    path: None,
-                });
+            match get_closest_config_path(&std::env::current_dir().result_with_path(None)?)
+                .result_with_path(None)?
+            {
+                Some(path) => path,
+                None => {
+                    return Err(CmdError::Io {
+                        source: std::io::Error::new(
+                            std::io::ErrorKind::NotFound,
+                            "no config file found",
+                        ),
+                        path: None,
+                    });
+                }
             }
         }
     };
 
-    let config = RawConfig::new(&config_path)?;
+    let config_content = read_to_string(&config_path).map_err(|err| CmdError::Io {
+        source: err,
+        path: Some(config_path.clone()),
+    })?;
+
+    let config_content = ConfigContent::from_str(&config_content)?;
+    let config = ConfigFile::new(&config_path, config_content);
 
     let ctx = context::Context::new(cli, &config)?;
 
@@ -68,9 +72,7 @@ fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
             no_delete,
         }) => cmd::decrypt(&ctx, files, identity, no_delete)?,
         Some(cli::Commands::Edit { file, identity }) => cmd::edit(&ctx, file, identity)?,
-        None => {
-            Cli::command().print_help().unwrap();
-        }
+        None => panic!("can't be reached"),
     };
 
     Ok(())

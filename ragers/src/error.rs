@@ -1,107 +1,35 @@
 use std::path::PathBuf;
 
+use ragers_core::config::ConfigError;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
-#[error("{0}")]
-pub struct NotFound(String);
-
-impl NotFound {
-    pub fn config_recipient(recipient: &str) -> Self {
-        NotFound(format!("recipient in config not found: {recipient}").to_owned())
-    }
-
-    pub fn config_group(group: &str) -> Self {
-        NotFound(format!("group in config not found: {group}").to_owned())
-    }
-
-    pub fn config_file(file: &str) -> Self {
-        NotFound(format!("file in config not found: {file}").to_owned())
-    }
-}
-
-#[derive(Error, Debug)]
-pub enum ConfigError {
-    #[error("could not build config file: {0}")]
-    ParseError(#[from] config::ConfigError),
-    // #[error("Validation error: {0}")]
-    #[error("validation error: {0:#?}")]
-    ValidationError(Vec<ConfigValidationError>),
-}
-
-impl From<Vec<ConfigValidationError>> for ConfigError {
-    fn from(errs: Vec<ConfigValidationError>) -> Self {
-        ConfigError::ValidationError(errs)
-    }
-}
-
-#[derive(Error, Debug)]
-pub enum ConfigValidationError {
-    #[error(
-        "Invalid recipient:
-- Alias: {key}
-- Error: {parse_error:?}"
-    )]
-    InvalidRecipient {
-        key: String,
-        #[source]
-        parse_error: age::cli_common::ReadError,
-    },
-    #[error(
-        "Duplicated recipient:
-- Alias: {value}
-
-Note: The key isn't duplicated but the value itself is"
-    )]
-    DuplicatedRecipient { value: String },
-    #[error(
-        "Recipients file not found:
-- Key: {key}
-- Path: {path:?}"
-    )]
-    RecipientsFileNotFound { key: String, path: String },
-    #[error(
-        "Recipient in group not found:
-- Group: {group}
-- Recipient: {alias}"
-    )]
-    RecipientInGroupNotFound { group: String, alias: String },
-    #[error("File with duplicated source path at index {}
-Source path: {}", .index, .path .display())]
-    FileDuplicatedSource { index: usize, path: PathBuf },
-    #[error("File with duplicated source path at index {}
-Source path: {}", .index, .path.display())]
-    FileDuplicatedDestination { index: usize, path: PathBuf },
-    #[error("File with invalid recipient at index {}
-Invalid alias: {}", .index, .alias)]
-    FileAliasNotFound { index: usize, alias: String },
-    #[error("File has duplicated recipient at index {}
-Duplicated alias: {}", .index, .alias)]
-    FileAliasDuplicated { index: usize, alias: String },
-}
-
-#[derive(Error, Debug)]
 pub enum RecipientsFactoryError {
-    #[error(transparent)]
-    KeyInConfigNotFound(#[from] NotFound),
+    /// [`ConfigError::FactoryError`] is an error possibly raised by [`RecipientsFactory`] whenever
+    /// the factory cannot fetch a recipient from the config file.
+    #[error("could not obtain recipient: {0}")]
+    RecipientError(String),
 
-    #[error(transparent)]
-    RecipientParseError(#[from] age::cli_common::ReadError),
+    /// This error is used by [`RecipientsFactory`] whenever it attempts to parse an age recipient.
+    /// If age is unable to convert that recipient into a Rust struct,
+    /// [`age::cli_common::ReadError`] could be raised and is caught by this error.
+    #[error("while obtaining recipient, could not read information: {0}")]
+    ReadError(#[from] age::cli_common::ReadError),
 
-    #[error("IO error: {0}")]
-    Io(#[from] std::io::Error),
+    /// Similar to [`ConfigError::FactoryReadError`], this error is specific to Io errors and it is
+    /// impossible to obtain the recipient(s) string to parse.
+    #[error("while obtaining recipient, io error: {0}")]
+    IoError(#[from] std::io::Error),
 }
 
 #[derive(Debug, Error)]
 pub enum DecryptionError {
-    // #[error(transparent)]
     #[error("decryption error: {0}")]
     AgeDecrypt(#[from] age::DecryptError),
 }
 
 #[derive(Debug, Error)]
 pub enum EncryptionError {
-    // #[error(transparent)]
     #[error("encryption error: {0}")]
     AgeEncrypt(#[from] age::EncryptError),
 
@@ -113,7 +41,7 @@ pub enum EncryptionError {
 #[derive(Error, Debug)]
 pub enum CmdError {
     /// Returned when there are no files to process found in the config file
-    #[error("no files to process, is it defined in your config file?")]
+    #[error("no files to process, is it defined in your config file or already processed?")]
     NoFilesToProcess,
 
     /// Returned when there is an underlying issue with the config file
@@ -160,11 +88,7 @@ impl<T> WithPath<T> for std::io::Result<T> {
     fn result_with_path(self, path: Option<&PathBuf>) -> Result<T, CmdError> {
         self.map_err(|err| CmdError::Io {
             source: err,
-            path: if let Some(p) = path {
-                Some(p.clone())
-            } else {
-                None
-            },
+            path: path.cloned(),
         })
     }
 }

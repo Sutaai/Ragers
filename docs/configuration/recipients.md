@@ -2,151 +2,109 @@
 icon: lucide/user-key
 ---
 
-# Recipients
+Recipients are the entities that may decrypt encrypted files. Ragers encrypts each file for the recipients assigned to it. You can define recipients directly in `.ragers.yaml`, load them from a separate age recipient file, or group direct recipients under a reusable name.
 
-Recipients defines the persons or machines who have the ability to decrypt files.
-Their keys are defined once in the config file, and are re-used through aliases, avoiding duplication of keys, making easy to update or revoke access.
-
-Recipients can be define either directly in Ragers's own config file, or in an external file containing a list of public key.
-
-Recipients can be grouped together, to easily reuse a pair of recipients for different files.
+Each recipient definition has an alias, which is used in a file entry's `recipients` list. See [File entries](files.md#reference).
 
 ## Defining recipients
 
-There are two ways to define recipients:
+There are three recipient forms:
 
-1. Directly into `.ragers.yaml`, by setting their alias and key (a [direct recipient](<#recipients>))
-2. By defining one or multiple recipients in a file that contain public keys (age recipients) (a [file recipients](<#recipientsfiles>))
-
-Those recipients are used in the config by their "aliases".
-
-### Aliases
-
-There are currently three kind of aliases
-
-1. Direct recipients alias
-
-    Those alias are simply the key of the recipient set in `recipients`. A direct recipient with key `user` has its alias set to `user`.
-
-2. File recipient alias
-
-    This alias is made by prefixing its key with `file:`. A file recipient with key `keys` has its alias set to `file:keys`.
-
-3. Group recipients alias
-
-    This alias is made by prefixing its key with `group:`. A file recipient with key `admin` has its alias set to `group:admin`.
-
-Those aliases are used for files defined in [`files.[x].recipients`](/configuration/files#filesxrecipients).
-
-This is an example on how aliases are used:
+- **Direct recipients**: an alias mapped to an age public recipient string.
+- **Recipient files**: an alias mapped to a path containing public recipient strings.
+- **Groups**: an alias mapped to a list of direct recipient aliases.
 
 ```yaml
-$schema: "schema/config-v1.jsonc"
-
 recipients:
-  sutaai: age1uq...
-  github-runner: age1he...
-  contributor1: age1wh...
-
-  groups:
-    ci-access:
-      - sutaai
-      - github-runner
-      # You can use a file alias here just as well!
-      #- file:test1
+  sutaai: age1...
+  github-runner: age1...
 
   files:
-    test1: my-recipients.txt
+    contributors: keys/recipients.txt
+
+  groups:
+    maintainers:
+      - sutaai
+      - github-runner
 
 files:
-  - src: File1.txt
+  - src: secrets.txt
     recipients:
       - sutaai
-      - contributor1
-      # Only "sutaai" and "contributor1" will be able to decrypt the file
-
-  - src: File2.txt
-    recipients:
-      - file:test1
-      # age recipients defined in "my-recipients.txt" will be able to decrypt the file
-
-  - src: File3.txt
-    recipients:
-      - group:ci-access
-      # Only "sutaai" and "github-runner" will be able to decrypt the file
+      - file:contributors
+      - group:maintainers
 ```
+
+In this example, the file is encrypted for the direct recipient `sutaai`, every recipient in `keys/recipients.txt`, and both members of the `maintainers` group. Recipient-file paths are resolved relative to the directory containing `.ragers.yaml`.
+
+## Aliases
+
+Use these forms to refer to recipients in `files[].recipients` and, for direct recipients, in groups:
+
+| Recipient definition | Alias form                                             | Example             |
+| -------------------- | ------------------------------------------------------ | ------------------- |
+| Direct recipient     | The key under `recipients`                             | `sutaai`            |
+| Recipient file       | `file:` followed by its key under `recipients.files`   | `file:contributors` |
+| Group                | `group:` followed by its key under `recipients.groups` | `group:maintainers` |
+
+The prefixes `file:` and `group:` are special. A direct recipient key beginning with either prefix is interpreted as a recipient-file or group alias instead. The keys `files` and `groups` are reserved for those definitions and cannot be used as direct recipient aliases.
 
 ## Reference
 
 ### `recipients`
 
-Define a direct recipient.
+A mapping of direct recipient aliases to age public recipient strings. Ragers currently supports standard age X25519 and SSH recipients.
 
-The value of the direct recipient must be a valid age public key (either X25519, hybrid ML-KEM-768 + X25519 (currently unimplemented), or SSH).
+!!! question
 
-Direct recipient's alias **CANNOT** be named: `groups` OR `files`, as they'll be interpreted as a [group recipient](#recipientsgroups) or [file recipient](#recipientsfiles), which are different ways to define recipients.
-
-Their alias is represented by the key they are defined as. See [aliases](<#aliases>).
-
-Example:
+    Post-quantum keys are currently not available due to the current Rust implementation of `age` which does not support it yet. Support is planned as soon as made available.
 
 ```yaml
 recipients:
-  sutaai: age100y4...
-  # Alias
+  sutaai: age1...
+  github-runner: ssh-ed25519 AAAA...
+```
 
+Use the key as the alias in a file entry:
+
+```yaml
 files:
-  - src: myfile.txt
+  - src: secrets.txt
     recipients:
-      - sutaai  # Referenced by alias
+      - sutaai
 ```
 
 ### `recipients.files`
 
-Define a file recipient.
-
-The value of the direct recipient must be point to a valid file containing recipients, as defined by age "recipient files" feature:
-> Recipient files contain one or more recipients, one per line. Empty lines and lines starting with "#" are ignored as comments.
-
-Their alias is represented by prefixing their keys by `file:`. See [aliases](<#aliases>).
-
-Example:
+A mapping of aliases to recipient-file paths. Paths are resolved relative to the configuration file's directory. Each file contains one public recipient per line; blank lines and lines beginning with `#` are ignored.
 
 ```yaml
 recipients:
   files:
-    receivers: my-recipients.txt
+    contributors: keys/recipients.txt
 
 files:
-  - src: myfile.txt
+  - src: secrets.txt
     recipients:
-      - file:receivers  # Referenced by alias
+      - file:contributors
 ```
 
 ### `recipients.groups`
 
-Define a group recipient.
-
-The value of the group recipient is a list of either direct recipient alias or file recipient alias.
-
-Their alias is represented by prefixing their keys by `group:`. See [aliases](<#aliases>).
-
-Example:
+A mapping of group aliases to lists of **direct recipient aliases**. Groups let you assign the same set of direct recipients to multiple file entries. A group cannot contain `file:` or `group:` aliases.
 
 ```yaml
 recipients:
-  sutaai: age100y4...
-
-  files:
-    receivers: my-recipients.txt
+  sutaai: age1...
+  github-runner: age1...
 
   groups:
-    admin:
+    maintainers:
       - sutaai
-      - file:receivers
+      - github-runner
 
 files:
-  - src: myfile.txt
+  - src: secrets.txt
     recipients:
-      - group:admin  # Referenced by alias
+      - group:maintainers
 ```

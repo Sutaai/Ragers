@@ -1,0 +1,8 @@
+[tools]
+"pypi:zensical" = "0.1.0"
+vhs = "0.12.1"
+
+[tasks.docs]
+description = 'Run and open the development documentation'
+run = "zensical serve --open"
+dir = "."

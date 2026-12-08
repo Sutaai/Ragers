@@ -1,0 +1,12 @@
+$schema: https://codeberg.org/Sutaai/Ragers/raw/branch/main/schema/config-v1.jsonc
+
+recipients:
+  admin1: age1dhh8w3tlvlkp505l5u0phqz02g84nq2ztqy30rtm53mr4ltwls3q0fd4y5
+  admin2: age14hl5xn8krn365dq9l2rd9px8sj45y9z5nt22jj4sm7zv8nltqpuqqs2xu2
+
+files:
+  - src: password.txt
+    armor: true
+    recipients:
+      - admin1
+      - admin2

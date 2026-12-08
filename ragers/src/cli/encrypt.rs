@@ -1,34 +1,57 @@
 use std::{fs, path::PathBuf};
 
+use itertools::Itertools;
+use same_file::is_same_file;
+
 use crate::{
-    cli::{
-        Action, FailurePolicy, NoDeleteArg, confirm_action, get_encrypted_content,
-        obtain_files_to_process,
-    },
-    config::AsArmorFormat,
+    cli::{Action, FailurePolicy, NoDeleteArg, confirm_action, get_encrypted_content},
     context::Context,
     error::{CmdError, WithPath},
 };
+use ragers_core::config::{ProcessableFile, get_processable_files};
 
+/// Entrypoint for encrypotion logic. Attempts to encrypt files defined in `files_to_encrypt`, or
+/// encrypt all files defined in config file if not provided.
+///
+/// `no_delete` declares if the encrypted files should be deleted or not after decryption.
 pub fn encrypt(
     ctx: &Context,
     files_to_encrypt: &Option<Vec<PathBuf>>,
     no_delete: &NoDeleteArg,
 ) -> Result<(), CmdError> {
-    let to_process_files = obtain_files_to_process(ctx, files_to_encrypt)?;
+    let processable_files: Vec<_> = match files_to_encrypt {
+        None => get_processable_files(ctx.config)?
+            .into_iter()
+            .filter(|file| file.src.exists())
+            .collect(),
+        Some(selected_files) => get_processable_files(ctx.config)?
+            .into_iter()
+            .filter(|file| {
+                for select_file in selected_files {
+                    if is_same_file(&file.src, select_file).unwrap_or(false) && file.src.exists() {
+                        return true;
+                    };
+                }
+                false
+            })
+            .collect(),
+    };
 
-    if !ctx.cli.no_prompt && !confirm_action(&to_process_files, Action::Encryption) {
+    if processable_files.is_empty() {
+        return Err(CmdError::NoFilesToProcess);
+    }
+
+    if !ctx.cli.no_prompt && !confirm_action(&processable_files, Action::Encryption) {
         return Ok(());
     }
 
-    let mut stdin_guard = ctx.stdin_guard.borrow_mut();
-    let mut files_to_delete: Vec<&PathBuf> = Vec::new();
+    let mut files_to_delete: Vec<PathBuf> = Vec::new();
 
-    for file in to_process_files {
-        match process_file(ctx, &mut stdin_guard, file) {
+    for file in processable_files {
+        match process_file(ctx, &file) {
             Ok(_) => {
                 println!("encrypted: {}", file.out.display());
-                files_to_delete.push(&file.src);
+                files_to_delete.push(file.src);
             }
             Err(err) => match &ctx.cli.on_failure {
                 FailurePolicy::Abort => return Err(err),
@@ -51,20 +74,19 @@ pub fn encrypt(
     Ok(())
 }
 
-fn process_file(
-    ctx: &Context,
-    stdin_guard: &mut std::cell::RefMut<'_, age::cli_common::StdinGuard>,
-    file: &crate::config::RawConfigFile,
-) -> Result<(), CmdError> {
-    let recipients = ctx.recipients_factory.obtain_for_file(file, stdin_guard)?;
-    let recipient_refs: Vec<&dyn age::Recipient> = recipients.iter().map(|r| r.as_ref()).collect();
+/// Process a singular file to be encrypted.
+/// Simply encrypt its content and write it in its output.
+/// Checks are assumed to have been done previously.
+/// IO errors may still arise.
+fn process_file(ctx: &Context, file: &ProcessableFile) -> Result<(), CmdError> {
+    let dyn_recipients = ctx
+        .recipients_factory
+        .obtain_for_file(file, &mut ctx.stdin_guard.borrow_mut())?;
+    let recipients = dyn_recipients.iter().map(|i| i.as_ref()).collect_vec();
+
     let encrypted_content = {
         let encrypted_content = std::fs::read(&file.src).result_with_path(Some(&file.src))?;
-        get_encrypted_content(
-            &encrypted_content,
-            recipient_refs,
-            file.armor.as_armor_format(),
-        )?
+        get_encrypted_content(&encrypted_content, &recipients, file.use_armor_format)?
     };
 
     std::fs::write(&file.out, &encrypted_content).result_with_path(Some(&file.out))?;

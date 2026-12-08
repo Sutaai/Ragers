@@ -1,29 +1,25 @@
----
-icon: lucide/settings
----
+# Configuration
 
-Ragers uses a file named `.ragers.yaml` in order to track the file you wish to encrypt, who may decrypt those files, and how you wish to encrypt them. This part of the documentation teaches you more in detail how Ragers interpret your configuration file and how to use it efficiently.
+Ragers reads a YAML configuration file to determine which files to process and which recipients can decrypt them. The default file name is `.ragers.yaml` (or `.ragers.yml`, if both exists, `.yaml` wins). The configuration file is also the base directory for source paths and recipient-file paths; see [Files](files.md) and [Recipients](recipients.md) for details.
 
-## How configuration is looked up
+A minimal configuration looks like this:
 
-Ragers is not regarded as a tool to be used system-wide, but only project-scoped. Hence, config files are only searched through based on your current working directory.
+```yaml
+recipients:
+  team: age1...
 
---8<-- "not-implemented.md"
+files:
+  - src: secrets.txt
+    recipients:
+      - team
+```
 
-Configuration files are looked up from your root directory, down to your current working directory. This mean that Ragers will start looking for a file called `.ragers.yaml` starting from your filesystem's root, and look for more until it reach your current working directory.
+`recipients` is required. `files` may be omitted if there are no file mappings. See [Recipients](recipients.md) to define recipients and [Files](files.md) to configure paths and per-file options.
 
-All files found are then merged in that same order, meaning the file it found last will be winning in case there are conflict in definitions.
+## Selecting a configuration file
 
-## How configurations is loaded and checked
+Use `--config` (or `-c`) to provide a configuration file explicitly. The `RAGERS_CONFIG` environment variable can be used instead. An explicitly provided path is used directly; automatic lookup is skipped.
 
-When a configuration file is loaded, it is immediately checked for errors.
-The done checks are:
+If neither is set, Ragers searches from the current working directory upward through its parent directories to the filesystem root. It uses the first matching file it finds. If no configuration file is found, the command exits with an error.
 
-- Check that all defined age recipients are valid and unique
-- Check that all defined file paths are valid and exists
-- Check groups does not contain undefined recipients
-- Check that files are unique in source
-- Check that files are unique in output
-- Check that files not contain undefined recipients
-
-If one of those check fail, the configuration file is rejected and Ragers will refuse to load it, and exit until it can be read.
+When both default names exist in the same directory, `.ragers.yaml` takes precedence over `.ragers.yml`. A configuration file in a nearer directory takes precedence over files in its ancestors, regardless of extension.

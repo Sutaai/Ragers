@@ -1,40 +1,66 @@
 use std::{fs, path::PathBuf};
 
 use itertools::Itertools;
+use same_file::is_same_file;
 
 use crate::{
     cli::{
         Action, FailurePolicy, IdentityArg, NoDeleteArg, confirm_action, get_decrypted_content,
-        get_identities, obtain_files_to_process,
+        get_identities,
     },
-    config::RawConfigFile,
     context::Context,
     error::{CmdError, WithPath},
 };
+use ragers_core::config::{ProcessableFile, get_processable_files};
 
+/// Entrypoint for decrypting logic. Attempts to decrypts files defined in `files_to_decrypt`, or
+/// decrypt all files defined in config file if not provided.
+///
+/// `identities` indicate the identities to use while decrypting files.
+/// `no_delete` declares if the encrypted files should be deleted or not after decryption.
 pub fn decrypt(
     ctx: &Context,
     files_to_decrypt: &Option<Vec<PathBuf>>,
     identities: &IdentityArg,
     no_delete: &NoDeleteArg,
 ) -> Result<(), CmdError> {
-    let to_process_files: Vec<&RawConfigFile> = obtain_files_to_process(ctx, files_to_decrypt)?;
+    let processable_files: Vec<_> = match files_to_decrypt {
+        None => get_processable_files(ctx.config)?
+            .into_iter()
+            .filter(|file| file.out.exists())
+            .collect(),
+        Some(selected_files) => get_processable_files(ctx.config)?
+            .into_iter()
+            .filter(|file| {
+                for select_file in selected_files {
+                    if is_same_file(&file.out, select_file).unwrap_or(false) && file.out.exists() {
+                        return true;
+                    }
+                }
+                false
+            })
+            .collect(),
+    };
 
-    let identities_struct = get_identities(ctx, &identities.identities_file)?;
+    if processable_files.is_empty() {
+        return Err(CmdError::NoFilesToProcess);
+    }
+
+    let identities_struct =
+        get_identities(ctx, &identities.path_to_identities(&ctx.config.base_path))?;
     let identities = identities_struct.iter().map(|i| i.as_ref()).collect_vec();
 
-    if !ctx.cli.no_prompt && !confirm_action(&to_process_files, Action::Decryption) {
+    if !ctx.cli.no_prompt && !confirm_action(&processable_files, Action::Decryption) {
         return Ok(());
     };
 
-    let mut files_to_delete: Vec<&PathBuf> = Vec::new();
+    let mut files_to_delete: Vec<PathBuf> = Vec::new();
 
-    for file in to_process_files {
-        // Todo: Check for file existence, if does not exist,
-        match process_file(file, &identities) {
+    for file in processable_files {
+        match process_file(&file, &identities) {
             Ok(_) => {
                 println!("decrypted: {}", file.src.display());
-                files_to_delete.push(&file.out);
+                files_to_delete.push(file.out);
             }
             Err(err) => match &ctx.cli.on_failure {
                 FailurePolicy::Abort => return Err(err),
@@ -57,10 +83,14 @@ pub fn decrypt(
     Ok(())
 }
 
-fn process_file(file: &RawConfigFile, identities: &[&dyn age::Identity]) -> Result<(), CmdError> {
+/// Process a singular file to be decrypted.
+/// Simply decrypt its content and write it in its output.
+/// Checks are assumed to have been done previously.
+/// IO errors may still arise.
+fn process_file(file: &ProcessableFile, identities: &[&dyn age::Identity]) -> Result<(), CmdError> {
     let decrypted_content = {
         let encrypted_content = std::fs::read(&file.out).result_with_path(Some(&file.out))?;
-        get_decrypted_content(&encrypted_content, &identities)?
+        get_decrypted_content(&encrypted_content, identities)?
     };
 
     std::fs::write(&file.src, &decrypted_content).result_with_path(Some(&file.src))?;
