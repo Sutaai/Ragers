@@ -18,7 +18,7 @@
         "$ref": "#/$defs/File"
       }
     },
-    "policy": {
+    "policies": {
       "type": "object",
       "title": "Policy definition",
       "description": "Policies define the (default) behaviors to use while using Rager",
