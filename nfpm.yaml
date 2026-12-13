@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
+
+name: "ragers"
+description: |
+  Ragers is a tool to manage file encryption with age in repositories workflows.
+
+arch: amd64
+platform: linux
+version: "0.3.0-dev2"
+
+maintainer: "Sutaai <sutaai@proton.me>"
+vendor: "Sutaai"
+homepage: "https://ragers.sutaai.dev"
+license: "AGPLv3"
+changelog: "CHANGELOG.md"
+
+section: "Utilities"
+priority: optional
+
+provides:
+  - ragers
+suggests:
+  - rage
+
+contents:
+  - src: ./target/release/ragers
+    dst: /usr/bin/ragers
+
+overrides:
+  rpm:
+    scripts:
+      preinstall: ./scripts/preinstall.sh
+      postremove: ./scripts/postremove.sh
+  deb:
+    scripts:
+      postinstall: ./scripts/postinstall.sh
+      preremove: ./scripts/preremove.sh

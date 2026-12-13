@@ -18,11 +18,13 @@ use ragers_core::config::ProcessableFile;
 mod decrypt;
 mod edit;
 mod encrypt;
+mod genkey;
 
 pub mod cmd {
     pub use super::decrypt::decrypt;
     pub use super::edit::edit;
     pub use super::encrypt::encrypt;
+    pub use super::genkey::genkey;
 }
 
 #[derive(Parser)]
@@ -136,6 +138,18 @@ pub enum Commands {
 
         #[command(flatten)]
         identity: IdentityArg,
+    },
+
+    #[command(about = "Generate a new key pair (recipient/identity) to be used with age")]
+    Genkey {
+        #[arg(
+            help = "Force creation of insecure non-resistant post-quantum key",
+            long_help = "Force the creation of an insecure, non-resistant to post-quantum attacks, X25519 key, if used. You shouldn't use this flag.",
+            action = clap::ArgAction::Set,
+            value_parser = clap::value_parser!(bool),
+            default_value = "false"
+        )]
+        use_dangerous_non_pq_key: bool,
     },
 }
 

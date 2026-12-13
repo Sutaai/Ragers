@@ -11,7 +11,7 @@ Ragers is free open-source software, licensed under the [AGPLv3](https://www.gnu
 
     Ragers is currently a pre-1.0 software. Expect breaking changes before a stable release.
 
-![A GIF representing how Ragers work.](<./assets/demo.gif>)
+![A GIF representing how Ragers work](<./assets/demo.gif>)
 
 # Features
 

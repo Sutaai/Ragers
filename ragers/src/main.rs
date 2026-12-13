@@ -1,13 +1,9 @@
-use std::{fs::read_to_string, str::FromStr};
-
 use clap::{CommandFactory, Parser};
 
 use crate::{
     cli::{Cli, cmd},
-    error::{CmdError, WithPath},
+    error::{CmdError},
 };
-
-use ragers_core::config::{ConfigContent, ConfigFile, get_closest_config_path};
 
 mod cli;
 mod context;
@@ -33,36 +29,7 @@ fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
         return Ok(());
     }
 
-    let config_path = {
-        if let Some(custom_config_path) = &cli.config_path {
-            custom_config_path.clone()
-        } else {
-            match get_closest_config_path(&std::env::current_dir().result_with_path(None)?)
-                .result_with_path(None)?
-            {
-                Some(path) => path,
-                None => {
-                    return Err(CmdError::Io {
-                        source: std::io::Error::new(
-                            std::io::ErrorKind::NotFound,
-                            "no config file found",
-                        ),
-                        path: None,
-                    });
-                }
-            }
-        }
-    };
-
-    let config_content = read_to_string(&config_path).map_err(|err| CmdError::Io {
-        source: err,
-        path: Some(config_path.clone()),
-    })?;
-
-    let config_content = ConfigContent::from_str(&config_content)?;
-    let config = ConfigFile::new(&config_path, config_content);
-
-    let ctx = context::Context::new(cli, &config)?;
+    let ctx = context::Context::new(cli)?;
 
     match &ctx.cli.command {
         Some(cli::Commands::Encrypt { files, no_delete }) => cmd::encrypt(&ctx, files, no_delete)?,
@@ -72,6 +39,7 @@ fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
             no_delete,
         }) => cmd::decrypt(&ctx, files, identity, no_delete)?,
         Some(cli::Commands::Edit { file, identity }) => cmd::edit(&ctx, file, identity)?,
+        Some(cli::Commands::Genkey { use_dangerous_non_pq_key }) => cmd::genkey(&ctx, use_dangerous_non_pq_key)?,
         None => panic!("can't be reached"),
     };
 

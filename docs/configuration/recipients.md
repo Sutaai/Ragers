@@ -53,11 +53,13 @@ The prefixes `file:` and `group:` are special. A direct recipient key beginning 
 
 ### `recipients`
 
-A mapping of direct recipient aliases to age public recipient strings. Ragers currently supports standard age X25519 and SSH recipients.
+A mapping of direct recipient aliases to age public recipient strings. Ragers currently supports age:
 
-!!! question
+- MLKEM768-X25519 (**Recommended**, hybrid post-quantum)
+- X25519 (No longer recommended)
+- SSH public key (Not recommended)
 
-    Post-quantum keys are currently not available due to the current Rust implementation of `age` which does not support it yet. Support is planned as soon as made available.
+Please see [NIST website](<http://www.nist.gov/pqcrypto>) for more information on key algorith recommendation and the importance of using quantum-resistant keys looking forward. See [NIST IR 8547](<https://csrc.nist.gov/pubs/ir/8547/final>) for algorithm transition deprecation.
 
 ```yaml
 recipients:
