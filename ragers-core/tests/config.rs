@@ -3,7 +3,8 @@ mod common;
 use std::{collections::HashMap, path::PathBuf, str::FromStr};
 
 use ragers_core::config::{
-    ConfigContent, ConfigContentFile, ConfigContentRecipients, get_closest_config_path,
+    ConfigContent, ConfigContentFile, ConfigContentRecipients, ConfigPolicies,
+    get_closest_config_path,
 };
 use same_file::is_same_file;
 use tempfile::TempDir;
@@ -18,18 +19,19 @@ fn basic_schema(user: &User) -> ConfigContent {
             groups: HashMap::new(),
             files: HashMap::new(),
         },
+        policies: ConfigPolicies::default(),
         files: vec![
             ConfigContentFile {
                 src: "single.tmp".to_string(),
                 out: Some("single.tmp.age".to_string()),
                 recipients: vec![user.alias.clone()],
-                armor: false,
+                armor: None,
             },
             ConfigContentFile {
                 src: "armored.tmp".to_string(),
                 out: Some("armored.tmp.age".to_string()),
                 recipients: vec![user.alias.clone()],
-                armor: true,
+                armor: Some(true),
             },
         ],
     }

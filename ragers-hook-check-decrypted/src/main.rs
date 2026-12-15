@@ -77,7 +77,7 @@ fn parse_args() -> Result<Args, ExecError> {
             }
             _ => {
                 println!("{HELP}");
-                std::process::exit(0);
+                std::process::exit(1);
             }
         }
     }
