@@ -22,7 +22,7 @@ pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> 
 
     let config = ctx.obtain_config()?;
 
-    let matching_file = get_processable_files(&config)
+    let matching_file = get_processable_files(config)
         .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
         .into_iter()
         .find(|file| {
@@ -90,7 +90,7 @@ pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> 
 
     let new_content = editor.prompt()?;
 
-    let recipients_factory = RecipientsFactory::new(&config);
+    let recipients_factory = RecipientsFactory::new(config);
 
     match is_encrypted {
         false => fs::write(file_path, new_content.as_bytes()).result_with_path(Some(file_path))?,

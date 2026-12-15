@@ -46,8 +46,11 @@ pub enum ConfigError {
     UnableToExplore(#[from] std::io::Error),
 
     /// Config file was found, but could not be opened/read
-    #[error("could not read config file (located at: {0})")]
-    UnreadableConfig(std::path::PathBuf),
+    #[error("could not read config file (located at {path}): {source}")]
+    UnreadableConfig {
+        path: std::path::PathBuf,
+        source: std::io::Error,
+    },
 
     #[error("cannot build config: {0} (config file: {1})")]
     CoreConfigError(CoreConfigError, std::path::PathBuf),

@@ -146,9 +146,7 @@ pub enum Commands {
             long,
             help = "Force creation of insecure non-resistant post-quantum key",
             long_help = "Force the creation of an insecure, non-resistant to post-quantum attacks, X25519 key, if used. You shouldn't use this flag.",
-            action = clap::ArgAction::Set,
-            value_parser = clap::value_parser!(bool),
-            default_value = "false"
+            action = clap::ArgAction::SetTrue
         )]
         use_dangerous_non_pq_key: bool,
     },
@@ -249,19 +247,19 @@ fn get_encrypted_content(
     use_armor_format: bool,
 ) -> Result<Vec<u8>, EncryptionError> {
     let mut encrypted_content: Vec<u8> = Vec::new();
-
-    let encryptor = age::Encryptor::with_recipients(recipients.iter().copied())?;
-
     let format = match use_armor_format {
         false => age::armor::Format::Binary,
         true => age::armor::Format::AsciiArmor,
     };
-    let mut decryptor = encryptor.wrap_output(age::armor::ArmoredWriter::wrap_output(
+
+    let encryptor = age::Encryptor::with_recipients(recipients.iter().copied())?;
+
+    let mut encrypt_stream = encryptor.wrap_output(age::armor::ArmoredWriter::wrap_output(
         &mut encrypted_content,
         format,
     )?)?;
-    decryptor.write_all(raw_content)?;
-    decryptor.finish().and_then(|armor| armor.finish())?;
+    encrypt_stream.write_all(raw_content)?;
+    encrypt_stream.finish().and_then(|armor| armor.finish())?;
 
     Ok(encrypted_content)
 }

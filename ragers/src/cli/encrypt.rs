@@ -23,12 +23,12 @@ pub fn encrypt(
     let config = ctx.obtain_config()?;
 
     let processable_files: Vec<_> = match files_to_encrypt {
-        None => get_processable_files(&config)
+        None => get_processable_files(config)
             .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
             .into_iter()
             .filter(|file| file.src.exists())
             .collect(),
-        Some(selected_files) => get_processable_files(&config)
+        Some(selected_files) => get_processable_files(config)
             .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
             .into_iter()
             .filter(|file| {
@@ -52,7 +52,7 @@ pub fn encrypt(
 
     let mut files_to_delete: Vec<PathBuf> = Vec::new();
 
-    let recipients_factory = RecipientsFactory::new(&config);
+    let recipients_factory = RecipientsFactory::new(config);
 
     for file in processable_files {
         match process_file(ctx, &recipients_factory, &file) {

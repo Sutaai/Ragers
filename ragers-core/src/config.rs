@@ -60,7 +60,7 @@ pub fn get_closest_config_path(working_dir: &Path) -> Result<Option<PathBuf>, st
 }
 
 /// Struct representation of the Ragers config file. Used for deserialization.
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContent {
     /// A list of pre-defined recipients
     pub recipients: ConfigContentRecipients,
@@ -81,7 +81,7 @@ impl FromStr for ConfigContent {
 }
 
 /// Struct representation of definable policies
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Debug, Serialize, Deserialize)]
 pub struct ConfigPolicies {
     /// Define how files should be formatted by default. If not set, default to files.[].armor's
     /// default. If set, takes priority if files.[].armor is not set.
@@ -90,7 +90,7 @@ pub struct ConfigPolicies {
 }
 
 /// Struct representation of recipients definition in the config file. Part of [`ConfigContent`].
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContentRecipients {
     /// A list of recipients that may be used to encrypt and/or decrypt files
     #[serde(flatten, rename = "recipients")]
@@ -105,7 +105,7 @@ pub struct ConfigContentRecipients {
 
 /// Struct representation of files (to encrypt/decrypt) definition in the config file. Part of
 /// [`ConfigContent`].
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContentFile {
     /// The path of the unencrypted file source
     pub src: String,
@@ -118,6 +118,7 @@ pub struct ConfigContentFile {
     pub armor: Option<bool>,
 }
 
+#[derive(Debug)]
 pub struct ConfigFile {
     /// The path to the config file.
     pub path: PathBuf,

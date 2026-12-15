@@ -17,7 +17,7 @@ fn main() {
             std::process::exit(0);
         } // Execution is done
         Err(err) => {
-            println!("error: {err}");
+            eprintln!("error: {err}");
             std::process::exit(1);
         }
     }
@@ -29,7 +29,7 @@ fn wrap_execution(cli: Cli) -> Result<(), Error> {
         return Ok(());
     }
 
-    let ctx = context::Context::new(cli)?;
+    let ctx = context::Context::new(cli);
 
     match &ctx.cli.command {
         Some(cli::Commands::Encrypt { files, no_delete }) => cmd::encrypt(&ctx, files, no_delete)?,

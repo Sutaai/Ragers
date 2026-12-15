@@ -3,7 +3,7 @@ use age::secrecy::ExposeSecret;
 use crate::{context::Context, error::Error};
 
 /// Generate a new keys pair.
-pub fn genkey(ctx: &Context, create_x25519_instead: &bool) -> Result<(), Error> {
+pub fn genkey(_: &Context, create_x25519_instead: &bool) -> Result<(), Error> {
     let (identity, public_key) = match create_x25519_instead {
         false => {
             let identity = age::pq::Identity::generate();
@@ -11,7 +11,7 @@ pub fn genkey(ctx: &Context, create_x25519_instead: &bool) -> Result<(), Error> 
             (identity.to_string(), public_key.to_string())
         }
         true => {
-            println!(
+            eprintln!(
                 "Warning: X25519 (what you are generating) is NOT post-quantum resilient. You are strongly advised to generate a PQ key instead."
             );
 
