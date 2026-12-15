@@ -1,7 +1,9 @@
-use crate::{context::Context, error::CmdError};
+use age::secrecy::ExposeSecret;
+
+use crate::{context::Context, error::Error};
 
 /// Generate a new keys pair.
-pub fn genkey(ctx: &Context, create_x25519_instead: &bool) -> Result<(), CmdError> {
+pub fn genkey(ctx: &Context, create_x25519_instead: &bool) -> Result<(), Error> {
     let (identity, public_key) = match create_x25519_instead {
         false => {
             let identity = age::pq::Identity::generate();
@@ -25,6 +27,8 @@ pub fn genkey(ctx: &Context, create_x25519_instead: &bool) -> Result<(), CmdErro
         .expect("invalid date - unparseable");
 
     println!("# created: {}", current_time);
+    println!("# public key: {}", public_key);
+    println!("{}", identity.expose_secret());
 
     Ok(())
 }

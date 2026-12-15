@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use ragers_core::config::ConfigError;
+use ragers_core::config::ConfigError as CoreConfigError;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -23,23 +23,38 @@ pub enum RecipientsFactoryError {
 }
 
 #[derive(Debug, Error)]
-pub enum DecryptionError {
-    #[error("decryption error: {0}")]
-    AgeDecrypt(#[from] age::DecryptError),
-}
+#[error("decryption error: {0}")]
+pub struct DecryptionError(#[from] age::DecryptError);
 
+/// Error used by [`context::get_encrypted_content`].
 #[derive(Debug, Error)]
 pub enum EncryptionError {
     #[error("encryption error: {0}")]
     AgeEncrypt(#[from] age::EncryptError),
 
-    // Error returned by wrap_output for encryption
-    #[error(transparent)]
-    IO(#[from] std::io::Error),
+    #[error("cannot wrap output: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+/// Base struct for all config file related errors
+#[derive(Debug, Error)]
+pub enum ConfigError {
+    #[error("no config file found")]
+    NoConfigFileFound,
+
+    #[error("unable to explorer folders to find config file: {0}")]
+    UnableToExplore(#[from] std::io::Error),
+
+    /// Config file was found, but could not be opened/read
+    #[error("could not read config file (located at: {0})")]
+    UnreadableConfig(std::path::PathBuf),
+
+    #[error("cannot build config: {0} (config file: {1})")]
+    CoreConfigError(CoreConfigError, std::path::PathBuf),
 }
 
 #[derive(Error, Debug)]
-pub enum CmdError {
+pub enum Error {
     /// Returned when there are no files to process found in the config file
     #[error("no files to process, is it defined in your config file or already processed?")]
     NoFilesToProcess,
@@ -81,12 +96,12 @@ fn fmt_io_path(path: &Option<PathBuf>) -> String {
 }
 
 pub trait WithPath<T> {
-    fn result_with_path(self, path: Option<&PathBuf>) -> Result<T, CmdError>;
+    fn result_with_path(self, path: Option<&PathBuf>) -> Result<T, Error>;
 }
 
 impl<T> WithPath<T> for std::io::Result<T> {
-    fn result_with_path(self, path: Option<&PathBuf>) -> Result<T, CmdError> {
-        self.map_err(|err| CmdError::Io {
+    fn result_with_path(self, path: Option<&PathBuf>) -> Result<T, Error> {
+        self.map_err(|err| Error::Io {
             source: err,
             path: path.cloned(),
         })

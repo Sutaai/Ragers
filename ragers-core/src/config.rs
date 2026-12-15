@@ -14,23 +14,23 @@ const CONFIG_FILE_NAMES: [&str; 2] = [".ragers.yaml", ".ragers.yml"];
 
 #[derive(Error, Debug)]
 pub enum ConfigError {
-    /// A [`ConfigError::BuildError`] is threw whenever it is impossible for Ragers to create the
+    /// A [BuildError] is threw whenever it is impossible for Ragers to create the
     /// config struct and load it into Rust code. Considering this error, it should be impossible
     /// to continue forward if the config cannot be loaded. In ragers-core, there will be no other
-    /// way attempted to load the config than by using [`RawConfig::new`], which attempt to
-    /// deserialize
+    /// way attempted to load the config than by using [`ConfigContent::from_str`], which attempt
+    /// to deserialize
     #[error("could not build config: {0}")]
     BuildError(#[from] serde_saphyr::Error),
 
     #[error("invalid glob: {0}")]
     InvalidGlob(#[from] GlobError),
 
-    /// [`ConfigError::InvalidSrc`] represent an error hwhenever a source path has been given, but
+    /// [InvalidSrc] represent an error hwhenever a source path has been given, but
     /// is invalid as per Ragers's rules.
     #[error("invalid source path: {0}")]
     InvalidSrc(String),
 
-    /// [`ConfigError::InvalidOut`] represent an error hwhenever an output path has been given, but
+    /// [InvalidOut] represent an error hwhenever an output path has been given, but
     /// is invalid as per Ragers's rules.
     #[error("invalid output path: {0}")]
     InvalidOut(String),

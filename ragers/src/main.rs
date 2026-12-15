@@ -2,7 +2,7 @@ use clap::{CommandFactory, Parser};
 
 use crate::{
     cli::{Cli, cmd},
-    error::{CmdError},
+    error::Error,
 };
 
 mod cli;
@@ -23,7 +23,7 @@ fn main() {
     }
 }
 
-fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
+fn wrap_execution(cli: Cli) -> Result<(), Error> {
     if cli.command.is_none() {
         Cli::command().print_help().unwrap();
         return Ok(());
@@ -39,7 +39,9 @@ fn wrap_execution(cli: Cli) -> Result<(), CmdError> {
             no_delete,
         }) => cmd::decrypt(&ctx, files, identity, no_delete)?,
         Some(cli::Commands::Edit { file, identity }) => cmd::edit(&ctx, file, identity)?,
-        Some(cli::Commands::Genkey { use_dangerous_non_pq_key }) => cmd::genkey(&ctx, use_dangerous_non_pq_key)?,
+        Some(cli::Commands::Genkey {
+            use_dangerous_non_pq_key,
+        }) => cmd::genkey(&ctx, use_dangerous_non_pq_key)?,
         None => panic!("can't be reached"),
     };
 

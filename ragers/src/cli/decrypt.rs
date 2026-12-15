@@ -9,7 +9,7 @@ use crate::{
         get_identities,
     },
     context::Context,
-    error::{CmdError, WithPath},
+    error::{ConfigError, Error, WithPath},
 };
 use ragers_core::config::{ProcessableFile, get_processable_files};
 
@@ -23,13 +23,17 @@ pub fn decrypt(
     files_to_decrypt: &Option<Vec<PathBuf>>,
     identities: &IdentityArg,
     no_delete: &NoDeleteArg,
-) -> Result<(), CmdError> {
+) -> Result<(), Error> {
+    let config = ctx.obtain_config()?;
+
     let processable_files: Vec<_> = match files_to_decrypt {
-        None => get_processable_files(ctx.config)?
+        None => get_processable_files(&config)
+            .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
             .into_iter()
             .filter(|file| file.out.exists())
             .collect(),
-        Some(selected_files) => get_processable_files(ctx.config)?
+        Some(selected_files) => get_processable_files(&config)
+            .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {
@@ -43,11 +47,10 @@ pub fn decrypt(
     };
 
     if processable_files.is_empty() {
-        return Err(CmdError::NoFilesToProcess);
+        return Err(Error::NoFilesToProcess);
     }
 
-    let identities_struct =
-        get_identities(ctx, &identities.path_to_identities(&ctx.config.base_path))?;
+    let identities_struct = get_identities(ctx, &identities.path_to_identities(&config.base_path))?;
     let identities = identities_struct.iter().map(|i| i.as_ref()).collect_vec();
 
     if !ctx.cli.no_prompt && !confirm_action(&processable_files, Action::Decryption) {
@@ -87,7 +90,7 @@ pub fn decrypt(
 /// Simply decrypt its content and write it in its output.
 /// Checks are assumed to have been done previously.
 /// IO errors may still arise.
-fn process_file(file: &ProcessableFile, identities: &[&dyn age::Identity]) -> Result<(), CmdError> {
+fn process_file(file: &ProcessableFile, identities: &[&dyn age::Identity]) -> Result<(), Error> {
     let decrypted_content = {
         let encrypted_content = std::fs::read(&file.out).result_with_path(Some(&file.out))?;
         get_decrypted_content(&encrypted_content, identities)?

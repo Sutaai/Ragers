@@ -143,6 +143,7 @@ pub enum Commands {
     #[command(about = "Generate a new key pair (recipient/identity) to be used with age")]
     Genkey {
         #[arg(
+            long,
             help = "Force creation of insecure non-resistant post-quantum key",
             long_help = "Force the creation of an insecure, non-resistant to post-quantum attacks, X25519 key, if used. You shouldn't use this flag.",
             action = clap::ArgAction::Set,
