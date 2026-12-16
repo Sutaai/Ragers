@@ -96,6 +96,8 @@ pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> 
 
     let recipients_factory = RecipientsFactory::new(config);
 
+    let recipients_factory = RecipientsFactory::new(config);
+
     match is_encrypted {
         false => fs::write(file_path, new_content.expose_secret().as_bytes())
             .result_with_path(Some(file_path))?,
