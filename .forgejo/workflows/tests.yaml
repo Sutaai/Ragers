@@ -12,7 +12,7 @@ jobs:
   tests:
     # Check if pull request doesn't start with WIP:
     if: ${{ !startsWith(forgejo.event.pull_request.title, 'WIP:') }}
-    runs-on: codeberg-small-lazy
+    runs-on: codeberg-small
     name: Check and test codebase
     steps:
       - name: Checkout repo
