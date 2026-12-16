@@ -229,9 +229,7 @@ fn get_decrypted_content(
 
     // Write the decrypted content to `decrypted_content`.
     let mut decryptor_stream = decryptor.decrypt(identities.iter().copied())?;
-    decryptor_stream
-        .read_to_end(&mut decrypted_content)
-        .expect("could not read decrypted content");
+    decryptor_stream.read_to_end(&mut decrypted_content)?;
 
     Ok(decrypted_content)
 }
@@ -355,7 +353,7 @@ fn get_ragers_editor(ctx: &Context) -> Option<PathBuf> {
 
     which(cmd).inspect_err(|&err| {
         if err == which::Error::CannotFindBinaryPath {
-            println!("warning: cannot find path to binary for '{editor}'. attempting to use your default editor")
+            eprintln!("warning: cannot find path to binary for '{editor}'. attempting to use your default editor")
         }
     }).ok()
 }

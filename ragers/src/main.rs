@@ -24,11 +24,6 @@ fn main() {
 }
 
 fn wrap_execution(cli: Cli) -> Result<(), Error> {
-    if cli.command.is_none() {
-        Cli::command().print_help().unwrap();
-        return Ok(());
-    }
-
     let ctx = context::Context::new(cli);
 
     match &ctx.cli.command {
@@ -42,7 +37,9 @@ fn wrap_execution(cli: Cli) -> Result<(), Error> {
         Some(cli::Commands::Genkey {
             use_dangerous_non_pq_key,
         }) => cmd::genkey(&ctx, use_dangerous_non_pq_key)?,
-        None => panic!("can't be reached"),
+        None => {
+            Cli::command().print_help().unwrap();
+        }
     };
 
     Ok(())

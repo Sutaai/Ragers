@@ -23,8 +23,13 @@ pub enum RecipientsFactoryError {
 }
 
 #[derive(Debug, Error)]
-#[error("decryption error: {0}")]
-pub struct DecryptionError(#[from] age::DecryptError);
+pub enum DecryptionError {
+    #[error("decryption error: {0}")]
+    AgeDecrypt(#[from] age::DecryptError),
+
+    #[error("cannot decrypt with io error: {0}")]
+    Io(#[from] std::io::Error),
+}
 
 /// Error used by [`context::get_encrypted_content`].
 #[derive(Debug, Error)]
@@ -32,7 +37,7 @@ pub enum EncryptionError {
     #[error("encryption error: {0}")]
     AgeEncrypt(#[from] age::EncryptError),
 
-    #[error("cannot wrap output: {0}")]
+    #[error("cannot encrypt with io error: {0}")]
     Io(#[from] std::io::Error),
 }
 
@@ -61,6 +66,11 @@ pub enum Error {
     /// Returned when there are no files to process found in the config file
     #[error("no files to process, is it defined in your config file or already processed?")]
     NoFilesToProcess,
+
+    /// An error that is to be returned when a logic requires user's prompting, but the user has
+    /// passed "--no-prompt"
+    #[error("prompting is required, but \"--no-prompt\" has been used")]
+    PromptingRequiredWithNoPrompt,
 
     /// Returned when there is an underlying issue with the config file
     #[error(transparent)]

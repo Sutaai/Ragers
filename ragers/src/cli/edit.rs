@@ -16,8 +16,7 @@ use crate::{
 
 pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> Result<(), Error> {
     if ctx.cli.no_prompt {
-        println!("error: this command requires prompting, but no prompt has been set");
-        return Ok(());
+        return Err(Error::PromptingRequiredWithNoPrompt);
     }
 
     let config = ctx.obtain_config()?;

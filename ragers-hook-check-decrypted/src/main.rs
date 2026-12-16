@@ -93,7 +93,7 @@ fn main() {
     match wrap_execution() {
         Ok(_) => {}
         Err(err) => {
-            println!("{}", err.kind);
+            eprintln!("{}", err.kind);
             std::process::exit(err.exit_code)
         }
     };
