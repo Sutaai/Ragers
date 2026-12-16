@@ -7,6 +7,7 @@ use std::{
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use inquire::Confirm;
 use itertools::Itertools;
+use secrecy::{ExposeSecretMut, SecretBox};
 use which::which;
 
 use crate::{
@@ -19,12 +20,14 @@ mod decrypt;
 mod edit;
 mod encrypt;
 mod genkey;
+mod reencrypt;
 
 pub mod cmd {
     pub use super::decrypt::decrypt;
     pub use super::edit::edit;
     pub use super::encrypt::encrypt;
     pub use super::genkey::genkey;
+    pub use super::reencrypt::reencrypt;
 }
 
 #[derive(Parser)]
@@ -103,6 +106,9 @@ pub enum Commands {
 
         #[command(flatten)]
         no_delete: NoDeleteArg,
+
+        #[command(flatten)]
+        dry_run: DryRunArg,
     },
 
     #[command(about = "Decrypt one, multiple or all files")]
@@ -122,6 +128,9 @@ pub enum Commands {
 
         #[command(flatten)]
         no_delete: NoDeleteArg,
+
+        #[command(flatten)]
+        dry_run: DryRunArg,
     },
 
     #[command(about = "Edit a file directly without manual decryption")]
@@ -138,6 +147,18 @@ pub enum Commands {
 
         #[command(flatten)]
         identity: IdentityArg,
+    },
+
+    #[command(
+        about = "Re-encrypt all encrypted files to the recipients defined in config",
+        visible_alias = "rotate"
+    )]
+    Reencrypt {
+        #[command(flatten)]
+        identity: IdentityArg,
+
+        #[command(flatten)]
+        dry_run: DryRunArg,
     },
 
     #[command(about = "Generate a new key pair (recipient/identity) to be used with age")]
@@ -180,6 +201,18 @@ pub struct NoDeleteArg {
     pub no_delete: bool,
 }
 
+/// Optional argument to list what a command would process, without writing or deleting anything.
+#[derive(Debug, Args)]
+pub struct DryRunArg {
+    #[arg(
+        long = "dry-run",
+        action = clap::ArgAction::SetTrue,
+        help = "List the files that would be processed, without writing or deleting anything",
+        long_help = "List the files that would be processed, without writing or deleting anything. No prompt is shown."
+    )]
+    pub dry_run: bool,
+}
+
 /// Optional argument to indicate path to identities files (used mostly for decryption).
 #[derive(Debug, Args)]
 pub struct IdentityArg {
@@ -217,11 +250,12 @@ impl IdentityArg {
 /// This is a wrapper around [`age`]'s decryption logic, allowing multiple identities to be used
 /// for the decryption process.
 /// In the case the decryption could have not been completed, [`DecryptionError`] is returned.
+/// The decrypted content is wrapped in a [`SecretBox`] so it is zeroized once dropped.
 fn get_decrypted_content(
     encrypted_content: &[u8],
     identities: &[&dyn age::Identity],
-) -> Result<Vec<u8>, DecryptionError> {
-    let mut decrypted_content: Vec<u8> = Vec::new();
+) -> Result<SecretBox<Vec<u8>>, DecryptionError> {
+    let mut decrypted_content = SecretBox::new(Box::new(Vec::new()));
 
     // ArmoredReader can both read ASCII and binary formats, no need to check ourselves.
     let decryptor =
@@ -229,7 +263,7 @@ fn get_decrypted_content(
 
     // Write the decrypted content to `decrypted_content`.
     let mut decryptor_stream = decryptor.decrypt(identities.iter().copied())?;
-    decryptor_stream.read_to_end(&mut decrypted_content)?;
+    decryptor_stream.read_to_end(decrypted_content.expose_secret_mut())?;
 
     Ok(decrypted_content)
 }
@@ -267,6 +301,7 @@ fn get_encrypted_content(
 enum Action {
     Encryption,
     Decryption,
+    Reencryption,
 }
 
 /// Reusable wrapper to request the user if they are confirming their action.
@@ -277,7 +312,9 @@ fn confirm_action<F: Borrow<ProcessableFile>>(files: &[F], action: Action) -> bo
         .iter()
         .map(|path| match action {
             Action::Encryption => format!("\t- {}", path.borrow().src.display()),
-            Action::Decryption => format!("\t- {}", path.borrow().out.display()),
+            Action::Decryption | Action::Reencryption => {
+                format!("\t- {}", path.borrow().out.display())
+            }
         })
         .join("\n");
 
@@ -292,6 +329,13 @@ fn confirm_action<F: Borrow<ProcessableFile>>(files: &[F], action: Action) -> bo
         Action::Decryption => {
             format!(
                 "There are {} files to decrypt:\n{}\nProceed?",
+                files.len(),
+                files_displayed
+            )
+        }
+        Action::Reencryption => {
+            format!(
+                "There are {} files to re-encrypt:\n{}\nProceed?",
                 files.len(),
                 files_displayed
             )
