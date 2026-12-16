@@ -6,7 +6,7 @@ use ragers_core::config::{
 use same_file::is_same_file;
 use std::{fmt::Display, fs, path::PathBuf, str::FromStr, string::FromUtf8Error};
 
-const HELP: &'static str = "ragers hook - check decrypted files
+const HELP: &str = "ragers hook - check decrypted files
 
 Usage: ragers-hook-check-decrypted [-c CONFIG] [--working-dir WORKING_DIR] (FILE)
 
@@ -77,7 +77,7 @@ fn parse_args() -> Result<Args, ExecError> {
             }
             _ => {
                 println!("{HELP}");
-                std::process::exit(0);
+                std::process::exit(1);
             }
         }
     }
@@ -93,7 +93,7 @@ fn main() {
     match wrap_execution() {
         Ok(_) => {}
         Err(err) => {
-            println!("{}", err.kind);
+            eprintln!("{}", err.kind);
             std::process::exit(err.exit_code)
         }
     };
@@ -130,7 +130,7 @@ fn wrap_execution() -> Result<(), ExecError> {
                             return true;
                         }
                     }
-                    return false;
+                    false
                 })
                 .collect::<Vec<ProcessableFile>>()
         } else {

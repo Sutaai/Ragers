@@ -6,7 +6,8 @@ use same_file::is_same_file;
 use crate::{
     cli::{Action, FailurePolicy, NoDeleteArg, confirm_action, get_encrypted_content},
     context::Context,
-    error::{CmdError, WithPath},
+    error::{ConfigError, Error, WithPath},
+    recipients_factory::RecipientsFactory,
 };
 use ragers_core::config::{ProcessableFile, get_processable_files};
 
@@ -18,13 +19,17 @@ pub fn encrypt(
     ctx: &Context,
     files_to_encrypt: &Option<Vec<PathBuf>>,
     no_delete: &NoDeleteArg,
-) -> Result<(), CmdError> {
+) -> Result<(), Error> {
+    let config = ctx.obtain_config()?;
+
     let processable_files: Vec<_> = match files_to_encrypt {
-        None => get_processable_files(ctx.config)?
+        None => get_processable_files(config)
+            .map_err(|err| ConfigError::Core(err, config.path.clone()))?
             .into_iter()
             .filter(|file| file.src.exists())
             .collect(),
-        Some(selected_files) => get_processable_files(ctx.config)?
+        Some(selected_files) => get_processable_files(config)
+            .map_err(|err| ConfigError::Core(err, config.path.clone()))?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {
@@ -38,7 +43,7 @@ pub fn encrypt(
     };
 
     if processable_files.is_empty() {
-        return Err(CmdError::NoFilesToProcess);
+        return Err(Error::NoFilesToProcess);
     }
 
     if !ctx.cli.no_prompt && !confirm_action(&processable_files, Action::Encryption) {
@@ -47,8 +52,10 @@ pub fn encrypt(
 
     let mut files_to_delete: Vec<PathBuf> = Vec::new();
 
+    let recipients_factory = RecipientsFactory::new(config);
+
     for file in processable_files {
-        match process_file(ctx, &file) {
+        match process_file(ctx, &recipients_factory, &file) {
             Ok(_) => {
                 println!("encrypted: {}", file.out.display());
                 files_to_delete.push(file.src);
@@ -78,10 +85,13 @@ pub fn encrypt(
 /// Simply encrypt its content and write it in its output.
 /// Checks are assumed to have been done previously.
 /// IO errors may still arise.
-fn process_file(ctx: &Context, file: &ProcessableFile) -> Result<(), CmdError> {
-    let dyn_recipients = ctx
-        .recipients_factory
-        .obtain_for_file(file, &mut ctx.stdin_guard.borrow_mut())?;
+fn process_file(
+    ctx: &Context,
+    recipients_factory: &RecipientsFactory,
+    file: &ProcessableFile,
+) -> Result<(), Error> {
+    let dyn_recipients =
+        recipients_factory.obtain_for_file(file, &mut ctx.stdin_guard.borrow_mut())?;
     let recipients = dyn_recipients.iter().map(|i| i.as_ref()).collect_vec();
 
     let encrypted_content = {

@@ -1,7 +1,7 @@
 [tools]
-age = "1"
-prek = "0.5"
-rust = "1.97"
+"cargo:rage" = "0.13.0"
+prek = "0.6"
+rust = "1.100"
 uv = "0.13.7"
 
 # Reusable tasks for crates/sub-projects

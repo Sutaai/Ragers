@@ -18,11 +18,13 @@ use ragers_core::config::ProcessableFile;
 mod decrypt;
 mod edit;
 mod encrypt;
+mod genkey;
 
 pub mod cmd {
     pub use super::decrypt::decrypt;
     pub use super::edit::edit;
     pub use super::encrypt::encrypt;
+    pub use super::genkey::genkey;
 }
 
 #[derive(Parser)]
@@ -137,6 +139,17 @@ pub enum Commands {
         #[command(flatten)]
         identity: IdentityArg,
     },
+
+    #[command(about = "Generate a new key pair (recipient/identity) to be used with age")]
+    Genkey {
+        #[arg(
+            long,
+            help = "Force creation of insecure non-resistant post-quantum key",
+            long_help = "Force the creation of an insecure, non-resistant to post-quantum attacks, X25519 key, if used. You shouldn't use this flag.",
+            action = clap::ArgAction::SetTrue
+        )]
+        use_dangerous_non_pq_key: bool,
+    },
 }
 
 /// The FailurePolicy defines how the user want Ragers to behave when it has failed to decrypt a
@@ -216,9 +229,7 @@ fn get_decrypted_content(
 
     // Write the decrypted content to `decrypted_content`.
     let mut decryptor_stream = decryptor.decrypt(identities.iter().copied())?;
-    decryptor_stream
-        .read_to_end(&mut decrypted_content)
-        .expect("could not read decrypted content");
+    decryptor_stream.read_to_end(&mut decrypted_content)?;
 
     Ok(decrypted_content)
 }
@@ -234,19 +245,19 @@ fn get_encrypted_content(
     use_armor_format: bool,
 ) -> Result<Vec<u8>, EncryptionError> {
     let mut encrypted_content: Vec<u8> = Vec::new();
-
-    let encryptor = age::Encryptor::with_recipients(recipients.iter().copied())?;
-
     let format = match use_armor_format {
         false => age::armor::Format::Binary,
         true => age::armor::Format::AsciiArmor,
     };
-    let mut decryptor = encryptor.wrap_output(age::armor::ArmoredWriter::wrap_output(
+
+    let encryptor = age::Encryptor::with_recipients(recipients.iter().copied())?;
+
+    let mut encrypt_stream = encryptor.wrap_output(age::armor::ArmoredWriter::wrap_output(
         &mut encrypted_content,
         format,
     )?)?;
-    decryptor.write_all(raw_content)?;
-    decryptor.finish().and_then(|armor| armor.finish())?;
+    encrypt_stream.write_all(raw_content)?;
+    encrypt_stream.finish().and_then(|armor| armor.finish())?;
 
     Ok(encrypted_content)
 }
@@ -342,7 +353,7 @@ fn get_ragers_editor(ctx: &Context) -> Option<PathBuf> {
 
     which(cmd).inspect_err(|&err| {
         if err == which::Error::CannotFindBinaryPath {
-            println!("warning: cannot find path to binary for '{editor}'. attempting to use your default editor")
+            eprintln!("warning: cannot find path to binary for '{editor}'. attempting to use your default editor")
         }
     }).ok()
 }

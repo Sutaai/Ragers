@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
-use glob::{GlobError, glob};
+use glob::{GlobError, Pattern, glob};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -14,23 +14,23 @@ const CONFIG_FILE_NAMES: [&str; 2] = [".ragers.yaml", ".ragers.yml"];
 
 #[derive(Error, Debug)]
 pub enum ConfigError {
-    /// A [`ConfigError::BuildError`] is threw whenever it is impossible for Ragers to create the
+    /// A [BuildError] is threw whenever it is impossible for Ragers to create the
     /// config struct and load it into Rust code. Considering this error, it should be impossible
     /// to continue forward if the config cannot be loaded. In ragers-core, there will be no other
-    /// way attempted to load the config than by using [`RawConfig::new`], which attempt to
-    /// deserialize
+    /// way attempted to load the config than by using [`ConfigContent::from_str`], which attempt
+    /// to deserialize
     #[error("could not build config: {0}")]
-    BuildError(#[from] serde_saphyr::Error),
+    BuildError(#[from] Box<serde_saphyr::Error>),
 
     #[error("invalid glob: {0}")]
     InvalidGlob(#[from] GlobError),
 
-    /// [`ConfigError::InvalidSrc`] represent an error hwhenever a source path has been given, but
+    /// [InvalidSrc] represent an error hwhenever a source path has been given, but
     /// is invalid as per Ragers's rules.
     #[error("invalid source path: {0}")]
     InvalidSrc(String),
 
-    /// [`ConfigError::InvalidOut`] represent an error hwhenever an output path has been given, but
+    /// [InvalidOut] represent an error hwhenever an output path has been given, but
     /// is invalid as per Ragers's rules.
     #[error("invalid output path: {0}")]
     InvalidOut(String),
@@ -60,7 +60,7 @@ pub fn get_closest_config_path(working_dir: &Path) -> Result<Option<PathBuf>, st
 }
 
 /// Struct representation of the Ragers config file. Used for deserialization.
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContent {
     /// A list of pre-defined recipients
     pub recipients: ConfigContentRecipients,
@@ -76,12 +76,12 @@ impl FromStr for ConfigContent {
 
     /// Creates a new instance of [`ConfigContent`] by reading `content`.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        serde_saphyr::from_str(s).map_err(ConfigError::from)
+        serde_saphyr::from_str(s).map_err(|err| ConfigError::BuildError(Box::new(err)))
     }
 }
 
 /// Struct representation of definable policies
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Debug, Serialize, Deserialize)]
 pub struct ConfigPolicies {
     /// Define how files should be formatted by default. If not set, default to files.[].armor's
     /// default. If set, takes priority if files.[].armor is not set.
@@ -90,7 +90,7 @@ pub struct ConfigPolicies {
 }
 
 /// Struct representation of recipients definition in the config file. Part of [`ConfigContent`].
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContentRecipients {
     /// A list of recipients that may be used to encrypt and/or decrypt files
     #[serde(flatten, rename = "recipients")]
@@ -105,7 +105,7 @@ pub struct ConfigContentRecipients {
 
 /// Struct representation of files (to encrypt/decrypt) definition in the config file. Part of
 /// [`ConfigContent`].
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigContentFile {
     /// The path of the unencrypted file source
     pub src: String,
@@ -118,6 +118,7 @@ pub struct ConfigContentFile {
     pub armor: Option<bool>,
 }
 
+#[derive(Debug)]
 pub struct ConfigFile {
     /// The path to the config file.
     pub path: PathBuf,
@@ -152,6 +153,7 @@ impl ConfigFile {
 /// In contrast to [`ConfigContentFile`], this type is ready for code execution and does not
 /// represent the content of the config file as data has been prepared and may have been virtually
 /// modified for further use.
+#[derive(Debug)]
 pub struct ProcessableFile {
     /// Source of the file to process (decrypted content)
     pub src: PathBuf,
@@ -182,19 +184,21 @@ impl ProcessableFile {
     /// Create a new [`ProcessableFile`] in the case that the defined out path is a glob path.
     pub fn new_with_glob_path(
         defined_file: &ConfigContentFile,
-        full_src_str: &str,
-        initial_glob_pattern: glob::Paths,
+        full_src_pattern: &str,
         default_armor_policy: &Option<bool>,
     ) -> Result<Vec<ProcessableFile>, ConfigError> {
         let mut processable_files = Vec::new();
 
         let extension = defined_file.out.clone().unwrap_or("age".to_string());
+        let suffix = format!(".{extension}");
         let armor = defined_file
             .armor
             .unwrap_or(default_armor_policy.unwrap_or(false));
 
         // Look for src entries first
-        for entry in initial_glob_pattern {
+        for entry in
+            glob(full_src_pattern).map_err(|_| ConfigError::InvalidSrc(defined_file.src.clone()))?
+        {
             let path = entry?;
 
             let processable_file = ProcessableFile::new(
@@ -206,29 +210,28 @@ impl ProcessableFile {
             processable_files.push(processable_file);
         }
 
-        // Then for out entries
-        let full_out_str = format!("{full_src_str}.{extension}");
+        // Then for out entries, whose source may already be listed above
+        let full_out_pattern = format!("{full_src_pattern}{suffix}");
 
-        for entry in glob(&full_out_str).map_err(|_| {
-            ConfigError::InvalidOut(format!("while checking for output entries: {full_out_str}"))
+        for entry in glob(&full_out_pattern).map_err(|_| {
+            ConfigError::InvalidOut(format!(
+                "while checking for output entries: {full_out_pattern}"
+            ))
         })? {
-            let path = entry?;
+            let out_path = entry?;
 
-            // For source file, remove the extension from the filename
-            let out_complete_extension = path
-                .extension()
-                .expect("path should have an extension as per ragers logic")
-                .to_string_lossy();
-            let str_complete_extension = out_complete_extension
-                .strip_suffix(&extension)
-                .unwrap_or_else(|| panic!("path should end with {extension}"));
+            let src_path = out_path
+                .to_str()
+                .and_then(|out_str| out_str.strip_suffix(&suffix))
+                .map(PathBuf::from)
+                .ok_or_else(|| ConfigError::InvalidOut(out_path.display().to_string()))?;
 
-            let processable_file = ProcessableFile::new(
-                &path.with_extension(str_complete_extension),
-                &path,
-                &defined_file.recipients,
-                &armor,
-            );
+            if processable_files.iter().any(|file| file.src == src_path) {
+                continue;
+            }
+
+            let processable_file =
+                ProcessableFile::new(&src_path, &out_path, &defined_file.recipients, &armor);
 
             processable_files.push(processable_file);
         }
@@ -244,8 +247,7 @@ impl ProcessableFile {
         let src_path = &config.base_path.join(&defined_file.src);
 
         let out_path = match &defined_file.out {
-            Some(path_str) => PathBuf::from_str(path_str)
-                .map_err(|_| ConfigError::InvalidOut(path_str.clone()))?,
+            Some(path_str) => config.base_path.join(path_str),
             None => src_path.with_added_extension("age"),
         };
 
@@ -286,17 +288,12 @@ pub fn get_alias_kind(alias: &str) -> AliasKind {
     }
 }
 
-/// Attempt to check if a given string `source` can and should be interpreted as a glob pattern.
+/// Check if a `source` path, as written in the config file, should be interpreted as a glob pattern.
 ///
-/// The reason this function exists is that a literal path can be interpreted as a glob, thus
-/// resulting in always checking a path as a glob pattern in [`get_processable_files`]. This isn't
-/// a desired outcome, as there's special logic for singular paths.
-fn attempt_convert_into_glob(source: &str) -> Result<Option<glob::Paths>, glob::PatternError> {
-    if source.contains(GLOB_META_CHARS) {
-        glob(source).map(Some)
-    } else {
-        Ok(None)
-    }
+/// Only the source as written is checked: the config's own directory is not, as it may contain
+/// glob characters of its own.
+fn is_glob_source(source: &str) -> bool {
+    source.contains(GLOB_META_CHARS)
 }
 
 /// Obtain a list of processable files based on the files set in a config file.
@@ -304,25 +301,25 @@ pub fn get_processable_files(config: &ConfigFile) -> Result<Vec<ProcessableFile>
     let mut processable_files = Vec::new();
 
     for file in &config.content.files {
-        let full_src_str = config
-            .base_path
-            .join(&file.src)
-            .to_str()
-            .expect("unable to convert full source path into string")
-            .to_owned();
-
-        if let Some(glob_pattern) = attempt_convert_into_glob(&full_src_str)
-            .map_err(|_| ConfigError::InvalidSrc(file.src.clone()))?
-        {
-            processable_files.extend(ProcessableFile::new_with_glob_path(
-                file,
-                &full_src_str,
-                glob_pattern,
-                &config.content.policies.armor,
-            )?);
-        } else {
+        if !is_glob_source(&file.src) {
             processable_files.push(ProcessableFile::new_with_direct_path(config, file)?);
+            continue;
         }
+
+        let base_str = config
+            .base_path
+            .to_str()
+            .ok_or_else(|| ConfigError::InvalidSrc(file.src.clone()))?;
+        let full_src_pattern = PathBuf::from(Pattern::escape(base_str)).join(&file.src);
+        let full_src_pattern = full_src_pattern
+            .to_str()
+            .ok_or_else(|| ConfigError::InvalidSrc(file.src.clone()))?;
+
+        processable_files.extend(ProcessableFile::new_with_glob_path(
+            file,
+            full_src_pattern,
+            &config.content.policies.armor,
+        )?);
     }
 
     Ok(processable_files)
@@ -330,7 +327,7 @@ pub fn get_processable_files(config: &ConfigFile) -> Result<Vec<ProcessableFile>
 
 #[cfg(test)]
 mod tests {
-    use super::{AliasKind, attempt_convert_into_glob, get_alias_kind};
+    use super::{AliasKind, get_alias_kind, is_glob_source};
 
     #[test]
     /// Test [`get_alias_kind`]: Ensure correct aliases are returned
@@ -357,9 +354,9 @@ mod tests {
     }
 
     #[test]
-    /// Test [`attempt_convert_into_glob`]: Tests various glob patterns and "normal" paths to
-    /// ensure that the function will only return the confirmation of a glob pattern when expected.
-    fn test_attempt_convert_into_glob() {
+    /// Test [`is_glob_source`]: Tests various glob patterns and "normal" paths to ensure that the
+    /// function only detects a glob pattern when expected.
+    fn test_is_glob_source() {
         // I just picked random patterns on a website xP
         let globs = vec![
             "*.txt",
@@ -383,11 +380,7 @@ mod tests {
         ];
 
         for glob in globs {
-            assert!(
-                attempt_convert_into_glob(glob)
-                    .expect("pattern issue")
-                    .is_some()
-            )
+            assert!(is_glob_source(glob))
         }
 
         // More normal paths...
@@ -404,11 +397,7 @@ mod tests {
         ];
 
         for glob in paths {
-            assert!(
-                attempt_convert_into_glob(glob)
-                    .expect("pattern issue")
-                    .is_none()
-            )
+            assert!(!is_glob_source(glob))
         }
     }
 }

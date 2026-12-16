@@ -19,7 +19,7 @@ Plugins are NOT supported or intended for the moment being.
 
 This tool is currently English only.
 
-Only standard age X25519 and SSH (recipient-based) encryption will be supported.
+Only standard age MLKEM768-X25519 (hybrid post-quantum keys), X25519 and SSH (recipient-based) encryption will be supported.
 
 ---
 
