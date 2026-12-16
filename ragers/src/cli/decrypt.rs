@@ -2,11 +2,12 @@ use std::{fs, path::PathBuf};
 
 use itertools::Itertools;
 use same_file::is_same_file;
+use secrecy::ExposeSecret;
 
 use crate::{
     cli::{
-        Action, FailurePolicy, IdentityArg, NoDeleteArg, confirm_action, get_decrypted_content,
-        get_identities,
+        Action, DryRunArg, FailurePolicy, IdentityArg, NoDeleteArg, confirm_action,
+        get_decrypted_content, get_identities,
     },
     context::Context,
     error::{ConfigError, Error, WithPath},
@@ -18,11 +19,13 @@ use ragers_core::config::{ProcessableFile, get_processable_files};
 ///
 /// `identities` indicate the identities to use while decrypting files.
 /// `no_delete` declares if the encrypted files should be deleted or not after decryption.
+/// `dry_run` only lists the files that would be decrypted and deleted, without prompting.
 pub fn decrypt(
     ctx: &Context,
     files_to_decrypt: &Option<Vec<PathBuf>>,
     identities: &IdentityArg,
     no_delete: &NoDeleteArg,
+    dry_run: &DryRunArg,
 ) -> Result<(), Error> {
     let config = ctx.obtain_config()?;
 
@@ -48,6 +51,13 @@ pub fn decrypt(
 
     if processable_files.is_empty() {
         return Err(Error::NoFilesToProcess);
+    }
+
+    if dry_run.dry_run {
+        for file in &processable_files {
+            println!("would decrypt: {}", file.src.display());
+        }
+        return Ok(());
     }
 
     let identities_struct = get_identities(ctx, &identities.path_to_identities(&config.base_path))?;
@@ -96,7 +106,8 @@ fn process_file(file: &ProcessableFile, identities: &[&dyn age::Identity]) -> Re
         get_decrypted_content(&encrypted_content, identities)?
     };
 
-    std::fs::write(&file.src, &decrypted_content).result_with_path(Some(&file.src))?;
+    std::fs::write(&file.src, decrypted_content.expose_secret())
+        .result_with_path(Some(&file.src))?;
 
     Ok(())
 }

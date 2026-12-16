@@ -1548,6 +1548,7 @@ dependencies = [
  "itertools",
  "ragers-core",
  "same-file",
+ "secrecy",
  "tempfile",
  "thiserror 2.0.21",
  "time",

@@ -2,9 +2,10 @@ use std::{fs, path::PathBuf};
 
 use itertools::Itertools;
 use same_file::is_same_file;
+use secrecy::{ExposeSecret, SecretBox};
 
 use crate::{
-    cli::{Action, FailurePolicy, NoDeleteArg, confirm_action, get_encrypted_content},
+    cli::{Action, DryRunArg, FailurePolicy, NoDeleteArg, confirm_action, get_encrypted_content},
     context::Context,
     error::{ConfigError, Error, WithPath},
     recipients_factory::RecipientsFactory,
@@ -15,10 +16,12 @@ use ragers_core::config::{ProcessableFile, get_processable_files};
 /// encrypt all files defined in config file if not provided.
 ///
 /// `no_delete` declares if the encrypted files should be deleted or not after decryption.
+/// `dry_run` only lists the files that would be encrypted and deleted, without prompting.
 pub fn encrypt(
     ctx: &Context,
     files_to_encrypt: &Option<Vec<PathBuf>>,
     no_delete: &NoDeleteArg,
+    dry_run: &DryRunArg,
 ) -> Result<(), Error> {
     let config = ctx.obtain_config()?;
 
@@ -44,6 +47,13 @@ pub fn encrypt(
 
     if processable_files.is_empty() {
         return Err(Error::NoFilesToProcess);
+    }
+
+    if dry_run.dry_run {
+        for file in &processable_files {
+            println!("would encrypt: {}", file.out.display());
+        }
+        return Ok(());
     }
 
     if !ctx.cli.no_prompt && !confirm_action(&processable_files, Action::Encryption) {
@@ -95,8 +105,14 @@ fn process_file(
     let recipients = dyn_recipients.iter().map(|i| i.as_ref()).collect_vec();
 
     let encrypted_content = {
-        let encrypted_content = std::fs::read(&file.src).result_with_path(Some(&file.src))?;
-        get_encrypted_content(&encrypted_content, &recipients, file.use_armor_format)?
+        let raw_content = SecretBox::new(Box::new(
+            std::fs::read(&file.src).result_with_path(Some(&file.src))?,
+        ));
+        get_encrypted_content(
+            raw_content.expose_secret(),
+            &recipients,
+            file.use_armor_format,
+        )?
     };
 
     std::fs::write(&file.out, &encrypted_content).result_with_path(Some(&file.out))?;
