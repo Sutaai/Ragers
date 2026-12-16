@@ -111,7 +111,7 @@ impl<'config> RecipientsFactory<'config> {
             .direct
             .get(config_key)
             .ok_or_else(|| {
-                RecipientsFactoryError::RecipientError(format!(
+                RecipientsFactoryError::Recipient(format!(
                     "direct recipient `{config_key}` not found"
                 ))
             })?;
@@ -134,7 +134,7 @@ impl<'config> RecipientsFactory<'config> {
             .groups
             .get(config_key)
             .ok_or_else(|| {
-                RecipientsFactoryError::RecipientError(format!("group `{config_key}` not found"))
+                RecipientsFactoryError::Recipient(format!("group `{config_key}` not found"))
             })?;
 
         for recipient_reference_key in group {
@@ -159,7 +159,7 @@ impl<'config> RecipientsFactory<'config> {
             .files
             .get(config_key)
             .ok_or_else(|| {
-                RecipientsFactoryError::RecipientError(format!(
+                RecipientsFactoryError::Recipient(format!(
                     "recipients file `{config_key}` not found"
                 ))
             })?;

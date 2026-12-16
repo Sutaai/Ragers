@@ -23,7 +23,7 @@ pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> 
     let config = ctx.obtain_config()?;
 
     let matching_file = get_processable_files(config)
-        .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
+        .map_err(|err| ConfigError::Core(err, config.path.clone()))?
         .into_iter()
         .find(|file| {
             is_same_file(&file.src, file_to_edit)

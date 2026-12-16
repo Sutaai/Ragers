@@ -8,18 +8,18 @@ pub enum RecipientsFactoryError {
     /// [`ConfigError::FactoryError`] is an error possibly raised by [`RecipientsFactory`] whenever
     /// the factory cannot fetch a recipient from the config file.
     #[error("could not obtain recipient: {0}")]
-    RecipientError(String),
+    Recipient(String),
 
     /// This error is used by [`RecipientsFactory`] whenever it attempts to parse an age recipient.
     /// If age is unable to convert that recipient into a Rust struct,
     /// [`age::cli_common::ReadError`] could be raised and is caught by this error.
     #[error("while obtaining recipient, could not read information: {0}")]
-    ReadError(#[from] age::cli_common::ReadError),
+    Read(#[from] age::cli_common::ReadError),
 
     /// Similar to [`ConfigError::FactoryReadError`], this error is specific to Io errors and it is
     /// impossible to obtain the recipient(s) string to parse.
     #[error("while obtaining recipient, io error: {0}")]
-    IoError(#[from] std::io::Error),
+    Io(#[from] std::io::Error),
 }
 
 #[derive(Debug, Error)]
@@ -53,7 +53,7 @@ pub enum ConfigError {
     },
 
     #[error("cannot build config: {0} (config file: {1})")]
-    CoreConfigError(CoreConfigError, std::path::PathBuf),
+    Core(CoreConfigError, std::path::PathBuf),
 }
 
 #[derive(Error, Debug)]
@@ -71,10 +71,10 @@ pub enum Error {
     RecipientsFactory(#[from] RecipientsFactoryError),
 
     #[error("decryption error: {0}")]
-    DecryptionError(#[from] DecryptionError),
+    Decryption(#[from] DecryptionError),
 
     #[error("encryption error: {0}")]
-    EncryptionError(#[from] EncryptionError),
+    Encryption(#[from] EncryptionError),
 
     #[error("Io error: {source}{}", fmt_io_path(path))]
     Io {
@@ -84,10 +84,10 @@ pub enum Error {
 
     /// Returned when the age library is unable to parse one of it's struct
     #[error("could not parse recipient or identity: {0}")]
-    AgeReadError(#[from] age::cli_common::ReadError),
+    AgeRead(#[from] age::cli_common::ReadError),
 
     #[error("{0}")]
-    InquireError(#[from] inquire::InquireError),
+    Inquire(#[from] inquire::InquireError),
 }
 
 fn fmt_io_path(path: &Option<PathBuf>) -> String {

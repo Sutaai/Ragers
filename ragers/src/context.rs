@@ -61,7 +61,7 @@ impl Context {
             })?;
 
         let config_content = ConfigContent::from_str(&config_content)
-            .map_err(|err| ConfigError::CoreConfigError(err, config_path.clone()))?;
+            .map_err(|err| ConfigError::Core(err, config_path.clone()))?;
 
         Ok(ConfigFile::new(&config_path, config_content))
     }

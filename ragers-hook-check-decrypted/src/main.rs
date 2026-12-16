@@ -6,7 +6,7 @@ use ragers_core::config::{
 use same_file::is_same_file;
 use std::{fmt::Display, fs, path::PathBuf, str::FromStr, string::FromUtf8Error};
 
-const HELP: &'static str = "ragers hook - check decrypted files
+const HELP: &str = "ragers hook - check decrypted files
 
 Usage: ragers-hook-check-decrypted [-c CONFIG] [--working-dir WORKING_DIR] (FILE)
 
@@ -130,7 +130,7 @@ fn wrap_execution() -> Result<(), ExecError> {
                             return true;
                         }
                     }
-                    return false;
+                    false
                 })
                 .collect::<Vec<ProcessableFile>>()
         } else {

@@ -28,12 +28,12 @@ pub fn decrypt(
 
     let processable_files: Vec<_> = match files_to_decrypt {
         None => get_processable_files(config)
-            .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
+            .map_err(|err| ConfigError::Core(err, config.path.clone()))?
             .into_iter()
             .filter(|file| file.out.exists())
             .collect(),
         Some(selected_files) => get_processable_files(config)
-            .map_err(|err| ConfigError::CoreConfigError(err, config.path.clone()))?
+            .map_err(|err| ConfigError::Core(err, config.path.clone()))?
             .into_iter()
             .filter(|file| {
                 for select_file in selected_files {
