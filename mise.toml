@@ -1,6 +1,5 @@
 [tools]
 "cargo:rage" = "0.13.0"
-nfpm = "2.49.0"
 prek = "0.5"
 rust = "1.97"
 uv = "0.13.7"
