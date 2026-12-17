@@ -1,5 +1,8 @@
 # Ragers
 
+![](./assets/banner-light.png){ .dark-only }
+![](./assets/banner-dark.png){ .light-only }
+
 **Encrypt files in your repository and share them with the right people.** Ragers is a command-line tool for managing age-encrypted files: configure their source and their recipients once, and easily decrypt/encrypt them in your working directory.
 
 [Build from source](/installation){ .md-button .md-button--primary }
@@ -9,7 +12,7 @@ Ragers is free open-source software, licensed under the [AGPLv3](https://www.gnu
 
 !!! warning
 
-    Ragers is currently a pre-1.0 software. Expect breaking changes before a stable release.
+    Ragers is currently a pre-1.0 software. Expect breaking changes before a stable release. No changelog is kept until then.
 
 ![A GIF representing how Ragers work](<./assets/demo.gif>)
 
