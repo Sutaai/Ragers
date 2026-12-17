@@ -33,8 +33,7 @@ extra_css = ["stylesheets/palette.css"]
 
 [project.theme]
 variant = "modern"
-# custom_dir = "overrides"
-# favicon = "images/favicon.png"
+favicon = "assets/logo-light.png"
 language = "en"
 features = [
   "announce.dismiss",
@@ -65,10 +64,10 @@ features = [
   # "toc.integrate",
 ]
 
-# logo = "assets/logo.png"
+logo = "assets/logo-dark.png"
 
-[project.theme.icon]
-logo = "lucide/book-lock"
+# [project.theme.icon]
+# logo = "lucide/book-lock"
 
 # [project.theme.font]
 # text = "Inter"
