@@ -69,10 +69,16 @@ pub fn edit(ctx: &Context, file_to_edit: &PathBuf, identities: &IdentityArg) -> 
         SecretBox::new(Box::new(text.to_owned()))
     };
 
-    let suffix = matching_file
-        .src
-        .extension()
-        .map_or(".txt".to_owned(), |e| format!(".{}", e.to_string_lossy()));
+    let suffix = match matching_file.src.extension() {
+        Some(extension) => format!(".{}", extension.to_string_lossy()),
+        None => {
+            let file_name = matching_file
+                .src
+                .file_name()
+                .map_or("txt".to_owned(), |name| name.to_string_lossy().into_owned());
+            format!(".{file_name}")
+        }
+    };
 
     // Open editor
     let ragers_editor = get_ragers_editor(ctx);
