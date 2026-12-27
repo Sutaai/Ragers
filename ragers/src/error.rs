@@ -1,6 +1,5 @@
-use std::path::PathBuf;
-
 use ragers_core::config::ConfigError as CoreConfigError;
+use std::path::PathBuf;
 use thiserror::Error;
 
 #[derive(Error, Debug)]

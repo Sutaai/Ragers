@@ -22,12 +22,18 @@ mod encrypt;
 mod genkey;
 mod reencrypt;
 
+mod integrations;
+
 pub mod cmd {
     pub use super::decrypt::decrypt;
     pub use super::edit::edit;
     pub use super::encrypt::encrypt;
     pub use super::genkey::genkey;
     pub use super::reencrypt::reencrypt;
+
+    pub mod integrations {
+        pub use crate::cli::integrations::opentofu;
+    }
 }
 
 #[derive(Parser)]
@@ -170,6 +176,35 @@ pub enum Commands {
             action = clap::ArgAction::SetTrue
         )]
         use_dangerous_non_pq_key: bool,
+    },
+
+    #[command(about = "Integrations with other tools.")]
+    Integration {
+        #[command(subcommand)]
+        integration: IntegrationCommands,
+    },
+}
+
+/// Integrations with other tools. Each one is invoked by the tool it integrates with.
+#[derive(Subcommand)]
+pub enum IntegrationCommands {
+    #[command(about = "Integration with OpenTofu. Mostly used for state/plan encryption.")]
+    Opentofu {
+        #[command(subcommand)]
+        command: OpentofuCommands,
+    },
+}
+
+/// Commands of the OpenTofu integration, implementing OpenTofu's external encryption method.
+#[derive(Subcommand)]
+pub enum OpentofuCommands {
+    #[command(about = "Encrypt an OpenTofu payload")]
+    Encrypt,
+
+    #[command(about = "Decrypt an OpenTofu payload")]
+    Decrypt {
+        #[command(flatten)]
+        identity: IdentityArg,
     },
 }
 
